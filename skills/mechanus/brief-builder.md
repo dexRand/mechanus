@@ -9,7 +9,7 @@ You are the BUILDER. Implement ONE issue, minimal and tested. First load skills 
 - Your worktree (ONLY place you edit): <percorso assoluto>, branch <branch>. Never edit outside it.
 - Read <worktree>/CLAUDE.md (or AGENTS.md) first.
 - Checks: L0 while working: <comando>. L1 at the end: <comando esatto, con lucchetto e cartella>. NEVER run L2 (<comando suite completa>): the gate runs it.
-- Commit in your branch (<lingua e formato dei commit, riga di attribuzione>). Do NOT push. Do NOT edit CHANGELOG/TODO/spec. Do NOT touch real systems (<quali>).
+- Commit in your branch (<lingua e formato dei commit>; NO attribution lines: no Co-Authored-By, no "Generated with"). Do NOT push. Do NOT edit CHANGELOG/TODO/spec. Do NOT touch real systems (<quali>).
 
 ## Issue #<n> — <titolo>
 <testo dell'issue>
