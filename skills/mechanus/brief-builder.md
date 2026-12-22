@@ -2,7 +2,7 @@
 
 Compila le parti tra `<>`. Scrivilo nella lingua che il modello rende meglio (l'inglese costa meno token); le stringhe dell'interfaccia restano nella lingua del progetto.
 
-Le regole fisse (dove si edita, niente push, niente L2, sprechi, resoconto) sono nel prompt dell'agente: qui va solo ciò che cambia. Con un agente generico incolla prima le regole di `claude/agents/builder.md`.
+Le regole fisse (dove si edita, niente push, niente L2, sprechi, resoconto) sono nel prompt dell'agente: qui va solo ciò che cambia. Con un agente generico incolla prima le regole di `claude/agents/builder.md` (nel repo mechanus, da cui viene questa skill). Se non trovi il file, fermati: senza quelle regole il brief non parte.
 
 ```
 Worktree: <percorso assoluto>, branch <branch>. Commit: <lingua e formato>.

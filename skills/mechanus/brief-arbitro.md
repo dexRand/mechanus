@@ -2,7 +2,7 @@
 
 Dagli l'issue e il codice, **non** il resoconto del builder.
 
-Stance, controlli e formato del verdetto sono nel prompt dell'agente: qui va solo ciò che cambia. Con un agente generico incolla prima le regole di `claude/agents/arbiter.md`.
+Stance, controlli e formato del verdetto sono nel prompt dell'agente: qui va solo ciò che cambia. Con un agente generico incolla prima le regole di `claude/agents/arbiter.md` (nel repo mechanus, da cui viene questa skill). Se non trovi il file, fermati: senza quelle regole il brief non parte.
 
 ```
 Worktree: <percorso>, branch <branch>. Diff: `git -C <worktree> diff main...HEAD`. Rules: <worktree>/CLAUDE.md.

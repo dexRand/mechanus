@@ -94,14 +94,15 @@ Brief da [brief-builder.md](brief-builder.md). Il brief è tutto ciò che sa: fi
 Brief da [brief-arbitro.md](brief-arbitro.md). Regole:
 - contesto pulito: gli dai **l'issue e il codice, non le conclusioni del builder**;
 - il compito è **smontare**: approva solo se non ci riesce;
-- respinge solo con una **prova**: comando e output che falliscono, oppure la frase dell'issue o della regola violata. Il resto va in «non verificati» e non blocca, ma i dubbi su **sicurezza e dati** li controlli tu prima di unire. Chiedere a un revisore spiegazioni e correzioni gli fa respingere più codice giusto;
+- respinge solo con una **prova**: comando e output che mostra il difetto, oppure la frase dell'issue o della regola violata. Una falla di sicurezza, una perdita di dati o una regressione **provata** è critica anche se l'issue non ne parla. Il resto va in «non verificati» e non blocca, ma i dubbi su **sicurezza e dati** li controlli tu prima di unire. Chiedere a un revisore spiegazioni e correzioni gli fa respingere più codice giusto;
 - elenca dove scavare (avvio, dati mancanti, soglie che si incrociano, cicli su tutta la base dati, identità/duplicati, sicurezza).
-Filtra le sue segnalazioni prima di girarle: via quelle senza prova, le richieste che l'issue non fa, lo stile, ciò che è compito tuo (CHANGELOG) o già deciso.
+Filtra le sue segnalazioni prima di girarle: via quelle senza prova, le funzioni in più che l'issue non chiede, lo stile, ciò che è compito tuo (CHANGELOG) o già deciso.
 
 ## 7. Ciclo
 - Rifiuto → lista di correzioni **con le decisioni già prese** allo stesso builder (contesto intatto), poi all'arbitro stesso per il secondo giro.
+- Se dopo il filtro non resta nessun critico, vale come approvazione: non rimandare al builder, non contare il rifiuto, scrivi nel resoconto cosa hai scartato e perché.
 - **Massimo 2 rifiuti**, poi ti fermi e lo porti all'utente.
-- Dopo l'approvazione, i suggerimenti piccoli li applichi tu.
+- Dopo l'approvazione, i difetti piccoli (MINOR) li sistemi tu.
 
 ## 8. Unione (una PR alla volta)
 1. Allinea il branch a `main` (rebase), riaggiorna le dipendenze copiate se `main` le ha cambiate.
