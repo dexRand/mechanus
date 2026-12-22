@@ -17,10 +17,10 @@ Tu sei l'**orchestratore**: parli con l'utente, decidi, scrivi i brief, unisci. 
 |---|---|---|---|
 | Orchestratore | tu | sessione principale | agente primario |
 | Builder | modello economico | agente `builder` (`claude/agents/builder.md`, Sonnet), in background | ASU-001 (flash), tool `subagent`: sempre in background |
-| Arbitro | modello forte, contesto pulito (vedi *Scelta dell'arbitro*) | agente `arbiter` (`claude/agents/arbiter.md`, Opus), in background | ARBITER (pro); `edit` negato nei `permissions` |
+| Arbitro | modello forte, contesto pulito (vedi *Scelta dell'arbitro*) | agente `arbiter` (`claude/agents/arbiter.md`, Opus), in background | ARBITER (flash, sforzo `high`); `edit` negato nei `permissions` |
 | Occhi (RECON) | modello **con visione**: guarda screenshot e riporta a parole, non edita | non serve: l'orchestratore vede le immagini | RECON (flash); `edit` negato nei `permissions` |
 
-**Scelta dell'arbitro:** contesto pulito sempre, e forte **almeno quanto il builder**. Una famiglia diversa è un di più (trova errori diversi), ma un modello diverso e più debole è peggio dello stesso modello a contesto pulito.
+**Scelta dell'arbitro:** contesto pulito sempre, e forte **almeno quanto il builder**. Una famiglia diversa è un di più (trova errori diversi), ma un modello diverso e più debole è peggio dello stesso modello a contesto pulito. In OpenCode builder e arbitro sono lo stesso modello (Flash): per issue su **sicurezza, soldi o dati veri** di' all'utente di far giudicare la PR anche a un modello forte di un'altra famiglia (es. `arbiter`, Opus, da Claude Code) prima di unire.
 
 Creare un agente nuovo → prima leggi [specialisti.md](specialisti.md).
 

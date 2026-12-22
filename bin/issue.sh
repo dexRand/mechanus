@@ -11,5 +11,5 @@ repo="${1:?usage: issue.sh <repo-path> <issue>}"; shift
 issue="$*"
 
 cd "$repo"
-exec opencode run --auto --archived --agent MONOLITH-00 --model deepseek/deepseek-v4-pro \
+exec opencode run --auto --archived --agent MONOLITH-00 \
   "Work this issue with the mechanus skill: $issue"

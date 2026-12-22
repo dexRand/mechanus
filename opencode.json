@@ -12,7 +12,7 @@
     "MONOLITH-00": {
       "description": "Primary Orchestrator. Coordinates the swarm, talks to the user, plans and delegates to ASU units and ARBITER.",
       "mode": "primary",
-      "model": "deepseek/deepseek-v4-pro",
+      "model": "deepseek/deepseek-flash#high",
       "system": "{file:/workspace/mechanus/agents/MONOLITH-00.md}"
     },
     "ASU-001": {
@@ -25,7 +25,7 @@
     "ARBITER": {
       "description": "Arbiter. Clean-context strict reviewer: tries to refute the builder's diff against the issue, re-runs tests and measures. Never edits.",
       "mode": "subagent",
-      "model": "deepseek/deepseek-v4-pro",
+      "model": "deepseek/deepseek-flash#high",
       "system": "{file:/workspace/mechanus/agents/ARBITER.md}",
       "steps": 50,
       "permissions": [

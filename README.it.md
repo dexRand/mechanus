@@ -12,7 +12,7 @@ revisiona e rilascia codice un'issue alla volta.
 
 MECHANUS trasforma una sola macchina in un piccolo team di sviluppo che lavora
 **un'issue alla volta** tenendo bassi i costi: un modello economico costruisce, un
-modello forte a contesto pulito prova a smontare il lavoro, e i gate di test lenti
+secondo agente a contesto pulito prova a smontare il lavoro, e i gate di test lenti
 girano una volta per PR in CI, mai dentro il ciclo degli agenti.
 
 Esiste in due forme che condividono lo stesso metodo (`skills/mechanus/SKILL.md`):
@@ -28,9 +28,9 @@ Esiste in due forme che condividono lo stesso metodo (`skills/mechanus/SKILL.md`
 ```mermaid
 flowchart TB
     subgraph Sciame
-        M[MONOLITH-00<br/>orchestratore<br/>deepseek-v4-pro]
+        M[MONOLITH-00<br/>orchestratore<br/>deepseek-flash]
         A[ASU-001<br/>builder · L0/L1<br/>deepseek-flash]
-        R[ARBITER<br/>smonta · niente modifiche<br/>deepseek-v4-pro]
+        R[ARBITER<br/>smonta · niente modifiche<br/>deepseek-flash]
         C[RECON<br/>visione<br/>deepseek-flash]
     end
     M -->|brief| A
@@ -45,13 +45,14 @@ flowchart TB
 
 | Agente | Ruolo | Modello (sciame) | Claude Code |
 |--------|-------|------------------|-------------|
-| **MONOLITH-00** | Orchestratore — parla con te, scrive issue e brief, prende le decisioni di prodotto, unisce, riporta | `deepseek/deepseek-v4-pro` | la sessione stessa |
+| **MONOLITH-00** | Orchestratore — parla con te, scrive issue e brief, prende le decisioni di prodotto, unisce, riporta | `deepseek/deepseek-flash#high` | la sessione stessa |
 | **ASU-001** | Builder — un'issue nel suo worktree, un test per ogni scenario, solo L0/L1, committa, non pusha | `deepseek/deepseek-flash` | `builder` (Sonnet) |
-| **ARBITER** | Arbitro — contesto pulito, prova a **smontare** il diff rispetto all'issue, misura; non può modificare file | `deepseek/deepseek-v4-pro` | `arbiter` (Opus) |
+| **ARBITER** | Arbitro — contesto pulito, prova a **smontare** il diff rispetto all'issue, misura; non può modificare file | `deepseek/deepseek-flash#high` | `arbiter` (Opus) |
 | **RECON** | Visione — guarda gli screenshot e riporta a parole; non può modificare file | `deepseek/deepseek-flash` | non serve (Claude vede le immagini) |
 
-Consiglio: un arbitro di **un'altra famiglia di modelli** rispetto al builder trova
-di più — un modello tende a dare ragione a ciò che ha generato lui.
+Lo sciame gira su un solo modello: conta più il contesto pulito che un nome diverso. Per issue
+su sicurezza, soldi o dati veri aggiungi la revisione di un **modello forte di un'altra
+famiglia** (trova errori diversi); uno più debole è peggio dello stesso modello a contesto pulito.
 
 ## Workflow
 

@@ -11,7 +11,7 @@ one issue at a time.
 ## What it is
 
 MECHANUS turns a single machine into a small dev team that works **one issue at a
-time** and keeps costs down: a cheap model builds, a strong model with a clean
+time** and keeps costs down: a cheap model builds, a second agent with a clean
 context tries to tear the work apart, and slow test gates run once per PR in CI,
 never inside the agents' loop.
 
@@ -28,9 +28,9 @@ It comes in two forms that share one method (`skills/mechanus/SKILL.md`):
 ```mermaid
 flowchart TB
     subgraph Swarm
-        M[MONOLITH-00<br/>orchestrator<br/>deepseek-v4-pro]
+        M[MONOLITH-00<br/>orchestrator<br/>deepseek-flash]
         A[ASU-001<br/>builder · L0/L1<br/>deepseek-flash]
-        R[ARBITER<br/>refutes · no edits<br/>deepseek-v4-pro]
+        R[ARBITER<br/>refutes · no edits<br/>deepseek-flash]
         C[RECON<br/>vision<br/>deepseek-flash]
     end
     M -->|brief| A
@@ -45,13 +45,14 @@ flowchart TB
 
 | Agent | Role | Model (swarm) | Claude Code |
 |-------|------|---------------|-------------|
-| **MONOLITH-00** | Orchestrator — talks to you, writes issues and briefs, takes product decisions, merges, reports | `deepseek/deepseek-v4-pro` | the session itself |
+| **MONOLITH-00** | Orchestrator — talks to you, writes issues and briefs, takes product decisions, merges, reports | `deepseek/deepseek-flash#high` | the session itself |
 | **ASU-001** | Builder — one issue in its own worktree, every scenario tested, L0/L1 only, commits, never pushes | `deepseek/deepseek-flash` | `builder` (Sonnet) |
-| **ARBITER** | Arbiter — clean context, tries to **refute** the diff against the issue, measures; cannot edit | `deepseek/deepseek-v4-pro` | `arbiter` (Opus) |
+| **ARBITER** | Arbiter — clean context, tries to **refute** the diff against the issue, measures; cannot edit | `deepseek/deepseek-flash#high` | `arbiter` (Opus) |
 | **RECON** | Vision — inspects screenshots and reports in text; cannot edit | `deepseek/deepseek-flash` | not needed (Claude sees images) |
 
-Tip: an arbiter from a **different model family** than the builder catches more —
-models tend to agree with what they generated.
+The swarm runs on one model: a clean context matters more than a different name. For issues on
+security, money or real data, add a review by a **strong model of another family** (it catches
+different errors); a weaker one is worse than the same model with a clean context.
 
 ## Workflow
 
