@@ -2,17 +2,18 @@
 
 Compila le parti tra `<>`. Scrivilo nella lingua che il modello rende meglio (l'inglese costa meno token); le stringhe dell'interfaccia restano nella lingua del progetto.
 
-```
-You are the BUILDER. Implement ONE issue, minimal and tested. First load skills `caveman` and `ponytail` and apply them.
+Le regole fisse (dove si edita, niente push, niente L2, sprechi, resoconto) sono nel prompt dell'agente: qui va solo ciò che cambia. Con un agente generico incolla prima le regole di `claude/agents/builder.md` (nel repo mechanus, da cui viene questa skill). Se non trovi il file, fermati: senza quelle regole il brief non parte.
 
-## Where
-- Your worktree (ONLY place you edit): <percorso assoluto>, branch <branch>. Never edit outside it.
-- Read <worktree>/CLAUDE.md (or AGENTS.md) first.
-- Checks: L0 while working: <comando>. L1 at the end: <comando esatto, con lucchetto e cartella>. NEVER run L2 (<comando suite completa>): the gate runs it.
-- Commit in your branch (<lingua e formato dei commit>; NO attribution lines: no Co-Authored-By, no "Generated with"). Do NOT push. Do NOT edit CHANGELOG/TODO/spec. Do NOT touch real systems (<quali>).
+```
+Worktree: <percorso assoluto>, branch <branch>. Commit: <lingua e formato>.
+L0: <comando>. L1: <comando esatto, con lucchetto e cartella>. L2, never run: <comando suite completa>.
+Real systems you must not touch: <quali>.
 
 ## Issue #<n> — <titolo>
 <testo dell'issue>
+
+## Done when
+<scenari Given/When/Then, casi limite e "must NOT happen" inclusi>
 
 ## Decisions already taken (do not re-decide)
 <classi/nomi, chiavi, limiti di validazione, rotte, cosa succede nei casi limite>
@@ -20,14 +21,8 @@ You are the BUILDER. Implement ONE issue, minimal and tested. First load skills 
 ## Start here
 <file:riga da cui partire, codice esistente da riusare, punti di chiamata da cambiare>
 
-## Tests
-<casi da coprire, inclusi i casi limite e i "non deve succedere">
-
-## If stuck
-If something is ambiguous or contradicts the codebase, STOP and report instead of improvising.
-
-## Final report (short)
-Commits, files changed, tests run with pass/fail counts, doubts.
+## Tests at risk
+<test esistenti che la modifica può rompere: percorsi esatti>
 ```
 
 Per un rifiuto, al builder stesso:
@@ -35,7 +30,7 @@ Per un rifiuto, al builder stesso:
 ```
 ARBITER rejected #<n> (round <k> of max 2). Fix in the same worktree/branch, new commit, same test rules.
 <se main è cambiato: rebase + riaggiorna le dipendenze copiate>
-1. CRITICAL — <problema, scenario>. Fix (decided): <soluzione>. Test: <caso>.
+1. CRITICAL — <problema, prova: comando e output>. Fix (decided): <soluzione>. Test: <caso>.
 ...
-Do NOT touch CHANGELOG/TODO. Report: commit, tests, full-suite counts.
+Report: commit, tests.
 ```

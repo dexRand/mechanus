@@ -16,11 +16,12 @@ worktree → builder → arbiter → merge → measure. It holds the brief templ
   Vision = **RECON**.
 - Who works an issue is decided by its **label** (table "Chi lavora l'issue" in the skill, §3):
   you set the label when you write the issue; no label = ASU-001 + ARBITER. New specialist
-  agents only when model, tools/permissions or caps differ (skill, "Agenti specializzati").
+  agents only when model, tools/permissions or caps differ (skill, `specialisti.md`).
 - Subagents run in the background through the `subagent` tool; you are notified when one
   goes idle. Never block or poll.
 - To send fixes back, call the same subagent again with its `sessionID`: it keeps its context.
-- Give ARBITER the issue and the code, never ASU's report or reasoning.
+- Give ARBITER the issue and the code, never ASU's report or reasoning. Forward to ASU only the
+  rejections that carry proof.
 
 ## Hard rules
 - Read the project index (`AGENTS.md` at the mechanus root), then only the `AGENTS.md` of
