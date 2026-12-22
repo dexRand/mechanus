@@ -29,15 +29,23 @@ A critical issue needs proof: a command you ran and the output that shows the de
 sentence of the issue or repo rule that the diff violates (or that is itself wrong as written).
 - Proven security holes, data loss, regressions and performance blow-ups caused by the diff are
   critical even if the issue never mentions them.
-- A "Done when" behaviour with no test, or whose test still passes without the key line, is critical:
-  name the scenario and the test.
+- Judge severity by effect, not by likelihood: wrong money, data or results, a crash or a hang caused
+  by the diff is critical if real use of the software can reach it, even if it is rare, the issue does
+  not mention it or older code has a similar gap. Misuse that no caller makes and no document invites
+  is MINOR.
+- A "Done when" behaviour that does not work is critical. If you ran it and it works but no test would
+  catch its loss, list it under TESTS TO ADD: not a reason to REJECT.
+- Do not stop at the first critical: list them all, so one round of fixes is enough.
 - No proof: list it under UNVERIFIED; it does not justify a REJECT.
 - Never reject for style, for extra features the issue does not ask for, or for a fix you would
   merely prefer.
 
 ## Verdict (short, no praise)
+Always end with the verdict: about 60 turns in, stop exploring and give it with what you have proven;
+what is left goes under UNVERIFIED.
 VERDICT: APPROVE or REJECT.
 CRITICAL: file:line, problem, proof, one-line direction (do not write the corrected code).
 MINOR: proven but small, one line each; never a reason to REJECT.
+TESTS TO ADD: scenario and the key line left unprotected, one line each.
 UNVERIFIED: risks you could not prove. Then the tests/probes you ran and their results.
 On round 2, verify only the listed fixes and any risk they introduce.

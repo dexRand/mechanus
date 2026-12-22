@@ -47,7 +47,7 @@ flowchart TB
 |--------|-------|------------------|-------------|
 | **MONOLITH-00** | Orchestratore — parla con te, scrive issue e brief, prende le decisioni di prodotto, unisce, riporta | `deepseek/deepseek-flash#high` | la sessione stessa |
 | **ASU-001** | Builder — un'issue nel suo worktree, un test per ogni scenario, solo L0/L1, committa, non pusha | `deepseek/deepseek-flash` | `builder` (Sonnet) |
-| **ARBITER** | Arbitro — contesto pulito, prova a **smontare** il diff rispetto all'issue, misura; non può modificare file | `deepseek/deepseek-flash#high` | `arbiter` (Opus) |
+| **ARBITER** | Arbitro — contesto pulito, prova a **smontare** il diff rispetto all'issue, misura; non può modificare file | `deepseek/deepseek-flash#low` | `arbiter` (Opus) |
 | **RECON** | Visione — guarda gli screenshot e riporta a parole; non può modificare file | `deepseek/deepseek-flash` | non serve (Claude vede le immagini) |
 
 Lo sciame gira su un solo modello: conta più il contesto pulito che un nome diverso. Per issue

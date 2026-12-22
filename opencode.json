@@ -25,9 +25,9 @@
     "ARBITER": {
       "description": "Arbiter. Clean-context strict reviewer: tries to refute the builder's diff against the issue, re-runs tests and measures. Never edits.",
       "mode": "subagent",
-      "model": "deepseek/deepseek-flash#high",
+      "model": "deepseek/deepseek-flash#low",
       "system": "{file:/workspace/mechanus/agents/ARBITER.md}",
-      "steps": 50,
+      "steps": 80,
       "permissions": [
         {
           "action": "edit",
