@@ -27,7 +27,7 @@
       "mode": "subagent",
       "model": "deepseek/deepseek-flash#low",
       "system": "{file:/workspace/mechanus/agents/ARBITER.md}",
-      "steps": 50,
+      "steps": 80,
       "permissions": [
         {
           "action": "edit",

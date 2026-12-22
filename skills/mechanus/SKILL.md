@@ -20,7 +20,7 @@ Tu sei l'**orchestratore**: parli con l'utente, decidi, scrivi i brief, unisci. 
 | Arbitro | modello forte, contesto pulito (vedi *Scelta dell'arbitro*) | agente `arbiter` (`claude/agents/arbiter.md`, Opus), in background | ARBITER (flash, sforzo `low`); `edit` negato nei `permissions` |
 | Occhi (RECON) | modello **con visione**: guarda screenshot e riporta a parole, non edita | non serve: l'orchestratore vede le immagini | RECON (flash); `edit` negato nei `permissions` |
 
-**Scelta dell'arbitro:** contesto pulito sempre, e forte **almeno quanto il builder**. Una famiglia diversa è un di più (trova errori diversi), ma un modello diverso e più debole è peggio dello stesso modello a contesto pulito. In OpenCode builder e arbitro sono lo stesso modello (Flash): per issue su **sicurezza, soldi o dati veri** di' all'utente di far giudicare la PR anche a un modello forte di un'altra famiglia (es. `arbiter`, Opus, da Claude Code) prima di unire.
+**Scelta dell'arbitro:** contesto pulito sempre, e forte **almeno quanto il builder**. Una famiglia diversa è un di più (trova errori diversi), ma un modello diverso e più debole è peggio dello stesso modello a contesto pulito. In OpenCode builder e arbitro sono lo stesso modello (Flash): per issue su **sicurezza, soldi o dati veri** lancia **due arbitri indipendenti** (stesso brief, contesti separati) e somma i difetti provati: ognuno da solo si lascia sfuggire qualcosa di diverso. Poi di' all'utente di far giudicare la PR anche a un modello forte di un'altra famiglia (es. `arbiter`, Opus, da Claude Code) prima di unire.
 
 Creare un agente nuovo → prima leggi [specialisti.md](specialisti.md).
 
@@ -28,7 +28,7 @@ Senza gli agenti installati, in Claude Code va bene anche `Agent` generico con `
 
 Per rimandare un lavoro allo stesso agente col suo contesto: `SendMessage` (Claude Code) o il tool `subagent` con lo stesso `sessionID` (OpenCode).
 
-Tetti veri, non solo istruzioni: in OpenCode `steps` per agente (es. ASU 80, ARBITER 50) e `permissions` (`edit` negato all'arbitro); in Claude Code `maxTurns` e, per l'arbitro, `disallowedTools` (da shell potrebbe ancora scrivere: il prompt glielo vieta, controlla che `git status` sia pulito). Un tetto troppo basso fa fallire i lavori: se un agente ci sbatte spesso, l'issue è troppo grande, spezzala.
+Tetti veri, non solo istruzioni: in OpenCode `steps` per agente (es. ASU 80, ARBITER 80) e `permissions` (`edit` negato all'arbitro); in Claude Code `maxTurns` e, per l'arbitro, `disallowedTools` (da shell potrebbe ancora scrivere: il prompt glielo vieta, controlla che `git status` sia pulito). Un tetto troppo basso fa fallire i lavori: se un agente ci sbatte spesso, l'issue è troppo grande, spezzala.
 
 ## 1. Intervista (solo se serve)
 - Progetto o funzionalità nuova, o richiesta vaga → skill `interview-me` prima di tutto: una domanda alla volta finché sai **cosa**, **per chi** e **quando è fatto**.
@@ -94,15 +94,16 @@ Brief da [brief-builder.md](brief-builder.md). Il brief è tutto ciò che sa: fi
 Brief da [brief-arbitro.md](brief-arbitro.md). Regole:
 - contesto pulito: gli dai **l'issue e il codice, non le conclusioni del builder**;
 - il compito è **smontare**: approva solo se non ci riesce;
-- respinge solo con una **prova**: comando e output che mostra il difetto, oppure la frase dell'issue o della regola violata. Una falla di sicurezza, una perdita di dati o una regressione **provata** è critica anche se l'issue non ne parla. La **gravità si decide dall'effetto**, non da quanto è probabile: soldi, dati o risultati sbagliati causati dal diff sono critici anche se «nessuno lo chiama così» o «lo fa anche il codice vecchio». Il resto va in «non verificati» e non blocca, ma i dubbi su **sicurezza e dati** li controlli tu prima di unire. Chiedere a un revisore spiegazioni e correzioni gli fa respingere più codice giusto;
+- respinge solo con una **prova**: comando e output che mostra il difetto, oppure la frase dell'issue o della regola violata. Una falla di sicurezza, una perdita di dati o una regressione **provata** è critica anche se l'issue non ne parla. La **gravità si decide dall'effetto**, non da quanto è probabile: soldi, dati o risultati sbagliati, un crash o un blocco causati dal diff sono critici se l'uso reale ci può arrivare, anche se è raro o «lo fa anche il codice vecchio». Un comportamento che **funziona ma non ha un test** non è un rifiuto: va in «test da aggiungere». Il resto va in «non verificati» e non blocca, ma i dubbi su **sicurezza e dati** li controlli tu prima di unire. Chiedere a un revisore spiegazioni e correzioni gli fa respingere più codice giusto;
 - elenca dove scavare (avvio, dati mancanti, soglie che si incrociano, cicli su tutta la base dati, identità/duplicati, sicurezza).
 Filtra le sue segnalazioni prima di girarle: via quelle senza prova, le funzioni in più che l'issue non chiede, lo stile, ciò che è compito tuo (CHANGELOG) o già deciso.
 
 ## 7. Ciclo
 - Rifiuto → lista di correzioni **con le decisioni già prese** allo stesso builder (contesto intatto), poi all'arbitro stesso per il secondo giro.
 - Se dopo il filtro non resta nessun critico, vale come approvazione: non rimandare al builder, non contare il rifiuto, scrivi nel resoconto cosa hai scartato e perché.
+- Risposta dell'arbitro senza riga `VERDICT` → non è un'approvazione: chiedi il verdetto allo stesso agente.
 - **Massimo 2 rifiuti**, poi ti fermi e lo porti all'utente.
-- Dopo l'approvazione, i difetti piccoli (MINOR) li sistemi tu.
+- Dopo l'approvazione, i difetti piccoli (MINOR) li sistemi tu, e **prima di unire** aggiungi i «test da aggiungere» (TESTS TO ADD), provando che falliscono senza la riga chiave: non serve un altro giro dell'arbitro.
 
 ## 8. Unione (una PR alla volta)
 1. Allinea il branch a `main` (rebase), riaggiorna le dipendenze copiate se `main` le ha cambiate.
@@ -116,7 +117,7 @@ Il conto lo fanno i **giri** (ogni giro rilegge tutto il contesto), non la lungh
 - brief preciso prima di tutto: file:riga evita l'esplorazione;
 - non cambiare modello o strumenti a metà sessione (si perde la cache); correzioni allo **stesso** agente, issue nuova → agente nuovo;
 - niente compressori di output o indici del codice «per risparmiare» senza misurare: hanno spesso alzato il conto;
-- **sforzo di ragionamento**: `high` per l'orchestratore, `low` per l'arbitro (76 giudizi su progetti piccoli: stessi risultati di `high`, un terzo di costo in meno; se su codice grande gli sfugge qualcosa, rimettilo a `high`), mai `max` fisso (costa di più, resa simile). Sul builder prova `low` e misura: in OpenCode `"model": "deepseek/deepseek-flash#low"`, in Claude Code `effort: low` nell'agente;
+- **sforzo di ragionamento**: `high` per l'orchestratore, `low` per l'arbitro (su 11 bug veri di progetti grandi trova quanto `high`, a circa tre quarti del costo), mai `max` fisso (costa di più, resa simile). Sul builder prova `low` e misura: in OpenCode `"model": "deepseek/deepseek-flash#low"`, in Claude Code `effort: low` nell'agente;
 - **DeepSeek costa la metà fuori punta**: la punta è lun-ven 01-04 e 06-10 UTC (in Italia 2-5 e 7-11, d'estate un'ora dopo). Le code lunghe (`bin/loop.sh`) lanciale fuori da lì.
 
 Per ogni issue annota: costo, giri, token e tempo di builder e arbitro, giri dell'arbitro, giri della CI, esito, interventi dell'utente. In OpenCode il costo lo dà `opencode stats --project . --cost --models --days 0` (tutto il progetto, solo oggi: lancialo prima e dopo l'issue e fai la differenza). Mettilo nel resoconto all'utente. Conta il **costo per issue riuscita**, non i token. Cambia una cosa alla volta e confronta circa 10 issue.
