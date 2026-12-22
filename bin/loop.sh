@@ -12,19 +12,19 @@
 #          send the fix to ASU. At most MAX_CI_ROUNDS fix rounds per issue, then it stops and
 #          reports. Green PRs are listed, never merged here.
 #
-# Env: MODEL (default deepseek/deepseek-v4-pro), MAX_CI_ROUNDS (default 2), LOG_LINES (default 150).
+# Env: MODEL (default: MONOLITH-00's model in the global config, ~/.config/opencode/opencode.json),
+#      MAX_CI_ROUNDS (default 2), LOG_LINES (default 150).
 # Cost: DeepSeek is half price off-peak (peak: Mon-Fri 01-04 and 06-10 UTC). Queue long runs then.
 # Needs: opencode, gh (authenticated), git.
 set -euo pipefail
 
 repo="${1:?usage: loop.sh <repo-path> <issue>...}"; shift
 [ $# -ge 1 ] || { echo "usage: loop.sh <repo-path> <issue>..." >&2; exit 2; }
-model="${MODEL:-deepseek/deepseek-v4-pro}"
 max_rounds="${MAX_CI_ROUNDS:-2}"
 log_lines="${LOG_LINES:-150}"
 cd "$repo"
 
-monolith() { opencode run --auto --archived --agent MONOLITH-00 --model "$model" "$1"; }
+monolith() { opencode run --auto --archived --agent MONOLITH-00 ${MODEL:+--model "$MODEL"} "$1"; }
 
 # PR number for an issue, from the branch naming convention <type>/<issue>-<slug>.
 pr_for() {

@@ -12,7 +12,7 @@ worktree → builder → arbiter → merge → measure. It holds the brief templ
 (`brief-builder.md`, `brief-arbitro.md`): use them, every brief is all a subagent knows.
 
 ## Swarm mapping (OpenCode)
-- Builder = **ASU-001** (flash). Arbiter = **ARBITER** (pro, different from the builder).
+- Builder = **ASU-001** (flash). Arbiter = **ARBITER** (flash too, high effort, clean context).
   Vision = **RECON**.
 - Who works an issue is decided by its **label** (table "Chi lavora l'issue" in the skill, §3):
   you set the label when you write the issue; no label = ASU-001 + ARBITER. New specialist
