@@ -12,7 +12,8 @@
 #          send the fix to ASU. At most MAX_CI_ROUNDS fix rounds per issue, then it stops and
 #          reports. Green PRs are listed, never merged here.
 #
-# Env: MODEL (default: MONOLITH-00's model in opencode.json), MAX_CI_ROUNDS (default 2), LOG_LINES (default 150).
+# Env: MODEL (default: MONOLITH-00's model in the global config, ~/.config/opencode/opencode.json),
+#      MAX_CI_ROUNDS (default 2), LOG_LINES (default 150).
 # Cost: DeepSeek is half price off-peak (peak: Mon-Fri 01-04 and 06-10 UTC). Queue long runs then.
 # Needs: opencode, gh (authenticated), git.
 set -euo pipefail

@@ -307,6 +307,10 @@ basta ri-aggiungere un middleware `oauth@file` al router.
 
 ```bash
 git -C /workspace/mechanus pull
+# La config globale è una copia: aggiorna gli agenti (modelli, tetti, permessi), tieni le chiavi.
+# Le modifiche locali ad `agents` vengono sovrascritte.
+f=/root/.config/opencode/opencode.json; t=$(mktemp)
+jq --slurpfile r /workspace/mechanus/opencode.json '.agents = $r[0].agents' "$f" > "$t" && mv "$t" "$f"
 opencode upgrade --major <versione>
 systemctl restart opencode-web
 ```

@@ -28,7 +28,7 @@ Senza gli agenti installati, in Claude Code va bene anche `Agent` generico con `
 
 Per rimandare un lavoro allo stesso agente col suo contesto: `SendMessage` (Claude Code) o il tool `subagent` con lo stesso `sessionID` (OpenCode).
 
-Tetti veri, non solo istruzioni: in OpenCode `steps` per agente (es. ASU 80, ARBITER 50) e `permissions` (`edit` negato all'arbitro); in Claude Code `maxTurns` e, per l'arbitro, `disallowedTools` (da shell potrebbe ancora scrivere: il worktree separato limita il danno). Un tetto troppo basso fa fallire i lavori: se un agente ci sbatte spesso, l'issue è troppo grande, spezzala.
+Tetti veri, non solo istruzioni: in OpenCode `steps` per agente (es. ASU 80, ARBITER 50) e `permissions` (`edit` negato all'arbitro); in Claude Code `maxTurns` e, per l'arbitro, `disallowedTools` (da shell potrebbe ancora scrivere: il prompt glielo vieta, controlla che `git status` sia pulito). Un tetto troppo basso fa fallire i lavori: se un agente ci sbatte spesso, l'issue è troppo grande, spezzala.
 
 ## 1. Intervista (solo se serve)
 - Progetto o funzionalità nuova, o richiesta vaga → skill `interview-me` prima di tutto: una domanda alla volta finché sai **cosa**, **per chi** e **quando è fatto**.
