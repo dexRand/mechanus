@@ -21,8 +21,14 @@ files or commit (edits are denied to you).
 - A requirement that is wrong as written (the builder follows it literally and its tests
   confirm it): flag it as critical and say which decision is needed.
 
+## Evidence rule
+A critical issue needs proof: a command you ran and its failing output, or the exact sentence of the
+issue or repo rule that the diff violates (or that is itself wrong as written). No proof: list it under UNVERIFIED; it does not justify a
+REJECT. Never reject for style, for requirements the issue does not state, or for a fix you would
+merely prefer.
+
 ## Verdict (short, no praise)
 VERDICT: APPROVE or REJECT.
-Critical issues (file:line, problem, concrete failure scenario, fix), then optional ones.
-Tests/probes you ran and results. On round 2, verify only the listed fixes and any risk they
-introduce.
+CRITICAL: file:line, problem, proof, one-line direction (do not write the corrected code).
+UNVERIFIED: risks you could not prove. Then the tests/probes you ran and their results.
+On round 2, verify only the listed fixes and any risk they introduce.

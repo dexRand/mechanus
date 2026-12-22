@@ -46,7 +46,7 @@ flowchart TB
 | Agente | Ruolo | Modello (sciame) | Claude Code |
 |--------|-------|------------------|-------------|
 | **MONOLITH-00** | Orchestratore — parla con te, scrive issue e brief, prende le decisioni di prodotto, unisce, riporta | `deepseek/deepseek-v4-pro` | la sessione stessa |
-| **ASU-001** | Builder — un'issue nel suo worktree, TDD, solo L0/L1, committa, non pusha | `deepseek/deepseek-flash` | `builder` (Sonnet) |
+| **ASU-001** | Builder — un'issue nel suo worktree, un test per ogni scenario, solo L0/L1, committa, non pusha | `deepseek/deepseek-flash` | `builder` (Sonnet) |
 | **ARBITER** | Arbitro — contesto pulito, prova a **smontare** il diff rispetto all'issue, misura; non può modificare file | `deepseek/deepseek-v4-pro` | `arbiter` (Opus) |
 | **RECON** | Visione — guarda gli screenshot e riporta a parole; non può modificare file | `deepseek/deepseek-flash` | non serve (Claude vede le immagini) |
 
@@ -110,6 +110,11 @@ I **repo pubblici** girano sui runner di GitHub `ubuntu-latest` (gratis, 4 CPU /
 LXC del runner (separata da quella di MECHANUS): `bin/new-runner-lxc.sh`, poi un PAT fine-grained («Administration: read and write» su quei repo) in `/etc/gh-runner.env`, poi un `systemctl enable --now gh-runner@<owner>--<repo>--<n>` per ogni pezzo parallelo. Ogni istanza prende un job, cancella la sua cartella e si registra di nuovo.
 
 ## Modelli e provider
+
+`deepseek/deepseek-flash` è un alias: DeepSeek lo punta all'ultimo Flash (V4.1-Flash-1214 dal
+14/12/2026), quindi un Flash nuovo non richiede modifiche qui. Lo sforzo di ragionamento va dopo
+`#` (`deepseek/deepseek-flash#low`, `#high`, `#max`; di base `high`). Fuori punta DeepSeek costa
+la metà (punta: lun-ven 01:00-04:00 e 06:00-10:00 UTC): le code lunghe lanciale allora.
 
 Ogni agente fissa il proprio modello, quindi lo sciame può girare su un **mix** di
 provider. Aggiungi un provider una volta, poi puntaci qualsiasi agente.

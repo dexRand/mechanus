@@ -13,6 +13,7 @@
 #          reports. Green PRs are listed, never merged here.
 #
 # Env: MODEL (default deepseek/deepseek-v4-pro), MAX_CI_ROUNDS (default 2), LOG_LINES (default 150).
+# Cost: DeepSeek is half price off-peak (peak: Mon-Fri 01-04 and 06-10 UTC). Queue long runs then.
 # Needs: opencode, gh (authenticated), git.
 set -euo pipefail
 

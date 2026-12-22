@@ -46,7 +46,7 @@ flowchart TB
 | Agent | Role | Model (swarm) | Claude Code |
 |-------|------|---------------|-------------|
 | **MONOLITH-00** | Orchestrator — talks to you, writes issues and briefs, takes product decisions, merges, reports | `deepseek/deepseek-v4-pro` | the session itself |
-| **ASU-001** | Builder — one issue in its own worktree, TDD, L0/L1 only, commits, never pushes | `deepseek/deepseek-flash` | `builder` (Sonnet) |
+| **ASU-001** | Builder — one issue in its own worktree, every scenario tested, L0/L1 only, commits, never pushes | `deepseek/deepseek-flash` | `builder` (Sonnet) |
 | **ARBITER** | Arbiter — clean context, tries to **refute** the diff against the issue, measures; cannot edit | `deepseek/deepseek-v4-pro` | `arbiter` (Opus) |
 | **RECON** | Vision — inspects screenshots and reports in text; cannot edit | `deepseek/deepseek-flash` | not needed (Claude sees images) |
 
@@ -109,6 +109,11 @@ One workflow for every project: L0 first, then the full suite split into paralle
 Runner LXC (separate from the MECHANUS one): `bin/new-runner-lxc.sh`, then a fine-grained PAT ("Administration: read and write" on those repos) in `/etc/gh-runner.env`, then one `systemctl enable --now gh-runner@<owner>--<repo>--<n>` per parallel shard. Each instance takes one job, wipes its workspace and registers again.
 
 ## Models & providers
+
+`deepseek/deepseek-flash` is an alias: DeepSeek points it at its latest Flash (V4.1-Flash-1214
+since 2026-12-14), so a new Flash needs no change here. Reasoning effort goes after a `#`
+(`deepseek/deepseek-flash#low`, `#high`, `#max`; default `high`). DeepSeek charges half price
+outside peak hours (peak: Mon-Fri 01:00-04:00 and 06:00-10:00 UTC): run long queues then.
 
 Each agent pins its own model, so the swarm can run on a **mix** of providers.
 Add a provider once, then point any agent at it.
