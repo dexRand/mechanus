@@ -47,7 +47,7 @@ flowchart TB
 |-------|------|---------------|-------------|
 | **MONOLITH-00** | Orchestrator — talks to you, writes issues and briefs, takes product decisions, merges, reports | `deepseek/deepseek-flash#high` | the session itself |
 | **ASU-001** | Builder — one issue in its own worktree, every scenario tested, L0/L1 only, commits, never pushes | `deepseek/deepseek-flash` | `builder` (Sonnet) |
-| **ARBITER** | Arbiter — clean context, tries to **refute** the diff against the issue, measures; cannot edit | `deepseek/deepseek-flash#high` | `arbiter` (Opus) |
+| **ARBITER** | Arbiter — clean context, tries to **refute** the diff against the issue, measures; cannot edit | `deepseek/deepseek-flash#low` | `arbiter` (Opus) |
 | **RECON** | Vision — inspects screenshots and reports in text; cannot edit | `deepseek/deepseek-flash` | not needed (Claude sees images) |
 
 The swarm runs on one model: a clean context matters more than a different name. For issues on

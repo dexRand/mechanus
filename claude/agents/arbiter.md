@@ -31,6 +31,10 @@ sentence of the issue or repo rule that the diff violates (or that is itself wro
   critical even if the issue never mentions them.
 - A "Done when" behaviour with no test, or whose test still passes without the key line, is critical:
   name the scenario and the test.
+- Judge severity by effect, not by likelihood. Wrong money, data or results caused by the diff in the
+  functions this issue changes, for input their docs or signature allow, are critical even if no
+  caller does it today or older code has a similar gap. MINOR is what cannot reach a user through
+  those functions.
 - No proof: list it under UNVERIFIED; it does not justify a REJECT.
 - Never reject for style, for extra features the issue does not ask for, or for a fix you would
   merely prefer.
