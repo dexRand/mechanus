@@ -13,10 +13,13 @@ WORKSPACE=~/my-project docker compose up
 **The key.** Set `DEEPSEEK_API_KEY` and start again: the agents move from the free model to DeepSeek.
 Other models: `docker compose exec mechanus /mechanus/install.sh model`.
 
-**GitHub.** To let it open pull requests: `docker compose exec mechanus gh auth login`, then
-`docker compose exec mechanus gh auth setup-git`.
+**GitHub.** To let it read the issues and open pull requests: `docker compose exec mechanus gh auth login`,
+then `docker compose exec mechanus gh auth setup-git`.
 
-**Update.** `git pull && docker compose up --build`. Sessions, settings and password stay.
+**Your name on the commits.** Without it they are signed MECHANUS:
+`docker compose exec mechanus git config --global user.name "Your Name"`, and the same with `user.email`.
+
+**Update.** `git pull && docker compose up --build`. Sessions, settings, GitHub login and password stay.
 
 **Remove everything.** `docker compose down --volumes`. Your project is not touched.
 

@@ -11,6 +11,17 @@
     cache_valid_time: 3600
   tags: base
 
+- name: Base | A name for the commits (yours, from git config --global, wins)
+  ansible.builtin.copy:
+    dest: /etc/gitconfig
+    content: |
+      [user]
+        name = MECHANUS
+        email = mechanus@localhost
+    mode: "0644"
+    force: false
+  tags: base
+
 # --- Docker: the projects' tests run in it, with a memory limit ---
 
 - name: Docker | Install

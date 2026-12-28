@@ -14,7 +14,7 @@ services:
     volumes:
       - ${WORKSPACE:-./workspace}:/workspace  # your project, or the folder with your projects
       - sessions:/root/.local/share/opencode
-      - settings:/root/.config/opencode
+      - settings:/root/.config              # agents, keys, GitHub login, git settings
       - password:/etc/mechanus
 
 volumes:

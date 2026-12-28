@@ -13,6 +13,10 @@ RUN ansible-playbook -i localhost, -c local ansible/playbook.yml \
       -e mechanus_dir=/mechanus -e mechanus_service=false --tags base,opencode,config,agents \
  && rm -rf /var/lib/apt/lists/*
 
+# Your project belongs to your user, not to root: without this git refuses it.
+RUN git config --system safe.directory '*' \
+ && mkdir -p /root/.config/git && touch /root/.config/git/config
+
 WORKDIR /workspace
 EXPOSE 4096
 ENTRYPOINT ["/mechanus/docker/entrypoint.sh"]
