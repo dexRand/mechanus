@@ -1,0 +1,15 @@
+- name: Restart docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  when: not ansible_check_mode
+
+- name: Restart opencode-web
+  ansible.builtin.systemd_service:
+    name: opencode-web
+    state: restarted
+    daemon_reload: true
+  register: restarted
+  # With --tags config the service may not be there yet.
+  failed_when: restarted is failed and 'Could not find' not in restarted.msg | default('')
+  when: not ansible_check_mode

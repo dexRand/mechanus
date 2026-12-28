@@ -1,0 +1,4 @@
+# Names without the mechanus_ prefix are values computed inside the role.
+skip_list:
+  - var-naming[no-role-prefix]
+offline: true

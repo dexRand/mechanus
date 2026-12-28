@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenCode Web UI (MECHANUS)
+After=network.target
+
+[Service]
+User=root
+Environment=PATH=/root/.opencode/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/mechanus/web.env
+# Your own variables, one NAME=value per line. This file is never overwritten.
+EnvironmentFile=-/etc/mechanus/extra.env
+{% for file in old_env_files %}
+EnvironmentFile={{ file }}
+{% endfor %}
+ExecStart=/root/.opencode/bin/opencode serve --hostname {{ web_address }} --port {{ web_port }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
