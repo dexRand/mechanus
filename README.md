@@ -140,7 +140,6 @@ Then change the agent's `model` field and restart opencode.
 
    ```bash
    curl -fsSL https://opencode.ai/install | bash
-   opencode upgrade --major
    ```
 
 2. Authenticate your model providers (`opencode auth login …`).
@@ -166,8 +165,7 @@ under systemd. No container is involved.
 ### 1. Install OpenCode 2
 
 ```bash
-curl -fsSL https://opencode.ai/install | bash
-opencode upgrade --major 2.3.0        # pin the version
+curl -fsSL https://opencode.ai/install | bash -s -- --version 2.6.7   # pin the version
 ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode
 ```
 

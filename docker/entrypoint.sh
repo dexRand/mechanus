@@ -8,7 +8,8 @@ set -euo pipefail
 CONFIG_DIR="${OPENCODE_GLOBAL_CONFIG:-/root/.config/opencode}"
 mkdir -p "$CONFIG_DIR"
 
-providers='{}'
+# Start from the agents, so they exist in every project folder.
+providers="$(cat /mechanus/opencode.json)"
 for varname in $(compgen -e); do
   case "$varname" in
     *_API_KEY) ;;
