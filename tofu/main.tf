@@ -76,9 +76,9 @@ resource "proxmox_virtual_environment_container" "mechanus" {
     ipv4 = true
   }
 
-  # Projects and sessions live on its disk: do not rebuild it for a new image.
+  # Projects and sessions live on its disk: do not rebuild it for a new image or SSH key.
   lifecycle {
-    ignore_changes = [operating_system[0].template_file_id]
+    ignore_changes = [operating_system[0].template_file_id, initialization[0].user_account]
   }
 }
 
@@ -89,5 +89,5 @@ output "address" {
 
 output "next_step" {
   description = "Command that sets it up"
-  value       = "ansible-playbook -i ${proxmox_virtual_environment_container.mechanus.ipv4["eth0"]}, -u root ansible/playbook.yml"
+  value       = "cd .. && ansible-playbook -i ${proxmox_virtual_environment_container.mechanus.ipv4["eth0"]}, -u root ansible/playbook.yml"
 }
