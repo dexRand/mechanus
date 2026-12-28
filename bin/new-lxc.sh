@@ -23,6 +23,7 @@ systemctl restart docker
 
 # --- 3. opencode (OpenCode 2) ------------------------------------------------
 curl -fsSL https://opencode.ai/install | bash
+export PATH="/root/.opencode/bin:$PATH"   # the installer only edits .bashrc
 opencode upgrade --major
 ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode
 
@@ -39,15 +40,17 @@ chattr +i /etc/resolv.conf 2>/dev/null || true
 # --- 5. Workspace ------------------------------------------------------------
 mkdir -p /workspace
 cd /workspace
-git clone https://github.com/dexRand/mechanus.git mechanus
+# This script is usually run from that checkout: clone only when it is missing.
+[ -d mechanus/.git ] || git clone https://github.com/dexRand/mechanus.git mechanus
 # Clone the project repos (public clone as-is; private need the GitHub token first).
 
 # --- 6. Global agents (so MONOLITH/ASU/ARBITER/RECON work from any repo) ------
 # Copy the repo's opencode.json (single source: models, `steps` caps, `edit`
 # denied to ARBITER and RECON). A copy, not a link: the provider key goes into
 # the global config (README §3) and must never land in the repo file.
-mkdir -p /root/.config/opencode
+mkdir -p /root/.config/opencode/skills
 cp /workspace/mechanus/opencode.json /root/.config/opencode/opencode.json
+ln -sfn /workspace/mechanus/skills/mechanus /root/.config/opencode/skills/mechanus
 
 # --- 7. Web UI (opencode serve) as a service ---------------------------------
 PASS="${OPENCODE_WEB_PASSWORD:-$(openssl rand -hex 10)}"
