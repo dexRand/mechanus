@@ -33,14 +33,15 @@ You need [OpenTofu](https://opentofu.org/docs/intro/install/) (Terraform works t
    ```
 
    It prints the address and the Ansible command for the next step. `tofu destroy` deletes the
-   machine **with everything in it**.
+   machine **with everything in it**. If you change the SSH key later, add the new one on the machine by
+   hand: OpenTofu does not rebuild it for that.
 
 The container is unprivileged, with nesting: it is all a token is allowed to create. If Docker does
 not start inside it, a privileged one made by hand works: see [Problems already met](#problems-already-met).
 
 ## Set it up
 
-From your computer (you need `ansible-core` and an SSH key on the machine):
+From your computer, in the `mechanus` folder (you need `ansible-core` and an SSH key on the machine):
 
 ```bash
 DEEPSEEK_API_KEY=sk-... ansible-playbook -i 192.168.1.50, -u root ansible/playbook.yml
