@@ -120,12 +120,14 @@ la metà (punta: lun-ven 01:00-04:00 e 06:00-10:00 UTC): le code lunghe lanciale
 Ogni agente fissa il proprio modello, quindi lo sciame può girare su un **mix** di
 provider. Aggiungi un provider una volta, poi puntaci qualsiasi agente.
 
-| Agente | Campo in `opencode.json` | Esempio di cambio |
+| Agente | Dove si cambia | Modello di adesso |
 |--------|--------------------------|-------------------|
-| MONOLITH-00 | `agents["MONOLITH-00"].model` | `qwen/qwen-max` |
-| ASU-001 | `agents["ASU-001"].model` | `deepseek/deepseek-flash#low` |
-| ARBITER | `agents["ARBITER"].model` | `anthropic/claude-sonnet-4-6` |
-| RECON | `agents["RECON"].model` | `deepseek/deepseek-flash` |
+| MONOLITH-00 | `~/.config/opencode/agents/MONOLITH-00.md`, riga `model:` | `deepseek/deepseek-flash#high` |
+| ASU-001 | `~/.config/opencode/agents/ASU-001.md`, riga `model:` | `deepseek/deepseek-flash#low` |
+| ARBITER | `~/.config/opencode/agents/ARBITER.md`, riga `model:` | `deepseek/deepseek-flash#low` |
+| RECON | `~/.config/opencode/agents/RECON.md`, riga `model:` | `deepseek/deepseek-flash` |
+
+Se rilanci `./install.sh opencode`, i modelli che hai cambiato restano.
 
 Aggiungi un provider:
 
@@ -151,10 +153,10 @@ Poi cambia il campo `model` dell'agente e riavvia opencode.
 Lo stesso metodo gira dentro una sessione di Claude Code, senza server: la sessione fa da MONOLITH, `builder` (Sonnet) e `arbiter` (Opus) sono i suoi subagenti, ogni issue ha il suo worktree git.
 
 ```bash
-bin/install-claude.sh        # collega skills/mechanus e claude/agents in ~/.claude
+./install.sh claude           # collega la skill e i due agenti in ~/.claude
 ```
 
-**OpenCode** (V2) legge anche `~/.claude/skills`, quindi su una macchina con tutti e due basta il collegamento sopra. Sulla LXC bare-metal (solo OpenCode): `mkdir -p ~/.config/opencode/skills && ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus`. In `opencode.json` ARBITER e RECON non possono modificare file (`permissions`) e ASU/ARBITER hanno un tetto di passi (`steps`), così un ciclo impazzito si ferma da solo.
+**In OpenCode** lo stesso metodo è `./install.sh opencode`: un file per agente in `~/.config/opencode/agents`, con dentro modello, permessi e limite di passi. ARBITER e RECON non possono modificare file e ASU/ARBITER hanno un tetto di passi (`steps`), così un ciclo impazzito si ferma da solo. `./install.sh remove opencode` (o `claude`) toglie tutto.
 
 Poi chiedi a Claude Code di «lavorare la issue #42 con mechanus». La skill (`skills/mechanus/SKILL.md`) contiene la procedura e i modelli dei brief; lo stesso `SKILL.md` vale in OpenCode, dove builder e arbitro sono ASU-001 e ARBITER.
 
@@ -178,11 +180,8 @@ Copia lì la config del repo:
 ```bash
 mkdir -p /root/.config/opencode
 cp /workspace/mechanus/opencode.json /root/.config/opencode/opencode.json
+/workspace/mechanus/install.sh opencode      # agenti e skill
 ```
-
-I `system` prompt degli agenti usano **path assoluti**
-(`/workspace/mechanus/agents/*.md`), quindi tieni il checkout in
-`/workspace/mechanus` oppure aggiorna quei path.
 
 ### 3. Chiave provider (mai committata)
 
@@ -305,10 +304,7 @@ basta ri-aggiungere un middleware `oauth@file` al router.
 
 ```bash
 git -C /workspace/mechanus pull
-# La config globale è una copia: aggiorna gli agenti (modelli, tetti, permessi), tieni le chiavi.
-# Le modifiche locali ad `agents` vengono sovrascritte.
-f=/root/.config/opencode/opencode.json; t=$(mktemp)
-jq --slurpfile r /workspace/mechanus/opencode.json '.agents = $r[0].agents' "$f" > "$t" && mv "$t" "$f"
+/workspace/mechanus/install.sh opencode      # agenti e skill; i modelli che hai cambiato restano
 opencode upgrade <versione>
 systemctl restart opencode-web
 ```
@@ -333,14 +329,15 @@ docker compose up -d --build
 
 ## Struttura
 
-- `opencode.json` — definizioni degli agenti (modelli, ruoli, system prompt)
-- `agents/` — il system prompt di ogni agente
+- `install.sh` — installa la skill e gli agenti in Claude Code o in OpenCode
+- `opencode.json` — impostazioni di OpenCode per la macchina MECHANUS (agente predefinito, limiti degli output)
+- `agents/` — gli agenti di OpenCode, un file completo ciascuno (modello, permessi, istruzioni)
 - `AGENTS.md` — indice dei progetti (puntatori all'`AGENTS.md` di ogni repo)
 - `templates/github/gate.yml` — modello del gate di CI (L0 + L2 a pezzi, runner scelto in base alla visibilità del repo)
 - `bin/` — script (`issue.sh`, `loop.sh`, `new-lxc.sh`)
 - `docker/` — setup container per test locale (Dockerfile, entrypoint, compose)
 - `skills/mechanus/` — il metodo MECHANUS come skill portabile (Claude Code e OpenCode): intervista → issue → builder → arbitro → PR
-- `claude/agents/` — builder (Sonnet) e arbitro (Opus) per Claude Code; `bin/install-claude.sh` li collega, con la skill, in `~/.claude`
+- `claude/agents/` — builder (Sonnet) e arbitro (Opus) per Claude Code; `install.sh claude` li collega, con la skill, in `~/.claude`
 - `skills/` — set di skill curato
 
 ## Accesso
