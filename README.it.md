@@ -28,8 +28,15 @@ git clone https://github.com/dexRand/mechanus.git && cd mechanus
 WORKSPACE=~/mio-progetto DEEPSEEK_API_KEY=sk-... docker compose up
 ```
 
-La prima volta costruisce per qualche minuto, poi scrive indirizzo, utente e password. Apri la
-pagina, scegli l'agente **MONOLITH-00** e scrivi: *lavora la issue #1*.
+La prima volta costruisce per qualche minuto, poi scrive indirizzo, utente e password.
+Accedi a GitHub una volta sola, da un altro terminale nella stessa cartella:
+
+```bash
+docker compose exec mechanus gh auth login
+docker compose exec mechanus gh auth setup-git
+```
+
+Apri la pagina, scegli l'agente **MONOLITH-00** e scrivi: *lavora la issue #1*.
 Di più: [docs/docker.md](docs/docker.md) (in inglese).
 
 ### Homelab

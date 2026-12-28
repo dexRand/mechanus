@@ -28,6 +28,13 @@ WORKSPACE=~/my-project DEEPSEEK_API_KEY=sk-... docker compose up
 ```
 
 The first time it builds for a few minutes, then it prints the address, the user and the password.
+Log in to GitHub once, from another terminal in the same folder:
+
+```bash
+docker compose exec mechanus gh auth login
+docker compose exec mechanus gh auth setup-git
+```
+
 Open the page, choose the agent **MONOLITH-00** and write: *work issue #1*.
 More: [docs/docker.md](docs/docker.md).
 
