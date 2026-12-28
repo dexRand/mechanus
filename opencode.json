@@ -18,7 +18,7 @@
     "ASU-001": {
       "description": "Builder. Implements ONE well-briefed issue in its own git worktree, minimal and tested; commits on its branch, never pushes.",
       "mode": "subagent",
-      "model": "deepseek/deepseek-flash",
+      "model": "deepseek/deepseek-flash#low",
       "system": "{file:/workspace/mechanus/agents/ASU-001.md}",
       "steps": 80
     },
