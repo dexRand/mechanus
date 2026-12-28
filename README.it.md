@@ -66,7 +66,7 @@ famiglia** (trova errori diversi); uno più debole è peggio dello stesso modell
 5. **Builder**: brief da `brief-builder.md` con file di partenza, decisioni già prese,
    comandi esatti, divieti.
 6. **Arbitro**: riceve l'issue e il codice (mai il ragionamento del builder) da
-   `brief-arbitro.md`, lancia L1 e le sue prove, approva solo se non riesce a smontare.
+   `brief-arbiter.md`, lancia L1 e le sue prove, approva solo se non riesce a smontare.
 7. **Ciclo**: le correzioni tornano alla stessa sessione del builder; **massimo 2
    rifiuti**, poi tu.
 8. **Unione**: una PR alla volta; solo l'orchestratore fa rebase, aggiorna

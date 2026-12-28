@@ -1,0 +1,5 @@
+# Visual check (issues `area:ui`)
+
+**Visual check → RECON** (OpenCode: it keeps images out of the orchestrator's context): screenshot of a page, alignment, spacing, clipped or overlapping text, contrast, comparison with the expected layout. The screenshot is taken by whoever has the page running (you, or the builder if you write it in the brief) with `bin/screenshot.sh <url> <file.png> [width,height]` (Playwright in Docker); give RECON the **path of the file** and what is expected; you get back a list of discrepancies by severity, which becomes the list of fixes for the builder. In Claude Code you look at the screenshot yourself. Taste and decisions stay with you: RECON observes, it does not decide.
+
+**Model constraint for RECON:** not every model has vision. `deepseek-flash` does. RECON **must** run on a model with vision, and this must not be assumed: before giving it work (and every time you change its model) **verify** it with a test image, asking it to describe things the text cannot know (colours, position of the elements). If it answers vaguely or generically, the model does not see.

@@ -66,7 +66,7 @@ different errors); a weaker one is worse than the same model with a clean contex
 5. **Builder** gets a brief from `brief-builder.md`: start files, decisions already
    taken, exact commands, red lines.
 6. **Arbiter** gets the issue and the code (never the builder's reasoning) from
-   `brief-arbitro.md`, runs L1 and its own probes, approves only if it fails to
+   `brief-arbiter.md`, runs L1 and its own probes, approves only if it fails to
    refute.
 7. **Loop**: fixes go back to the same builder session; **max 2 rejections**, then you.
 8. **Merge**: one PR at a time; only the orchestrator rebases, updates
