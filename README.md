@@ -1,38 +1,71 @@
 # MECHANUS
 
-A self-hosted swarm of AI coding agents that plan, build, review, and ship code
-one issue at a time.
+A small team of AI agents that works on your code **one issue at a time**: one agent plans, a cheap
+one builds, another one tries to prove the work wrong. You decide and merge.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![OpenCode 2](https://img.shields.io/badge/OpenCode-2-blue.svg)](https://opencode.ai)
+[Italiano](README.it.md)
 
----
+In our trials an issue costs a few cents with DeepSeek. About one approved issue in four still had
+a defect that only a stronger reviewer found: see [Before you trust it](#before-you-trust-it).
 
-## What it is
+## Start: pick one
 
-MECHANUS turns a single machine into a small dev team that works **one issue at a
-time** and keeps costs down: a cheap model builds, a second agent with a clean
-context tries to tear the work apart, and slow test gates run once per PR in CI,
-never inside the agents' loop.
+| You want | You need | Go to |
+|---|---|---|
+| to try it on your computer, now | Docker | [Docker](#docker) |
+| a machine at home that is always on | Proxmox, or any Ubuntu 24.04 | [Homelab](#homelab) |
+| only the method, in the tool you already use | Claude Code or OpenCode | [Just the method](#just-the-method) |
 
-It comes in two forms that share one method (`skills/mechanus/SKILL.md`):
+A model key is optional: without one, the OpenCode agents use a free model.
 
-- **The swarm** — OpenCode 2 on a bare-metal LXC, agents on DeepSeek (any provider
-  works), driven by `bin/loop.sh` through a list of issues.
-- **The skill** — the same method inside a Claude Code or OpenCode session on your
-  machine: the session orchestrates, `builder` (Sonnet) and `arbiter` (Opus) are its
-  subagents.
+### Docker
+
+```bash
+git clone https://github.com/dexRand/mechanus.git && cd mechanus
+WORKSPACE=~/my-project DEEPSEEK_API_KEY=sk-... docker compose up
+```
+
+The first time it builds for a few minutes, then it prints the address, the user and the password.
+Open the page, choose the agent **MONOLITH-00** and write: *work issue #1*.
+More: [docs/docker.md](docs/docker.md).
+
+### Homelab
+
+You already have an Ubuntu 24.04 (a container, a virtual machine or a server). On it, as root:
+
+```bash
+apt-get update && apt-get install -y git
+git clone https://github.com/dexRand/mechanus.git /workspace/mechanus
+DEEPSEEK_API_KEY=sk-... bash /workspace/mechanus/bin/new-lxc.sh
+```
+
+You have Proxmox and no machine yet: OpenTofu creates it and Ansible sets it up, both from your
+computer. Follow [docs/homelab.md](docs/homelab.md).
+
+### Just the method
+
+```bash
+git clone https://github.com/dexRand/mechanus.git && cd mechanus
+./install.sh claude       # or: ./install.sh opencode
+```
+
+Then, in your project:
+
+- **Claude Code**: write *work issue #1 with mechanus*. It uses Claude's own models.
+- **OpenCode**: choose the agent **MONOLITH-00** and write *work issue #1*.
+
+Run it again to update; `./install.sh remove claude` (or `opencode`) takes everything back.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    subgraph Swarm
         M[MONOLITH-00<br/>orchestrator<br/>deepseek-flash]
         A[ASU-001<br/>builder · L0/L1<br/>deepseek-flash]
         R[ARBITER<br/>refutes · no edits<br/>deepseek-flash]
         C[RECON<br/>vision<br/>deepseek-flash]
-    end
     M -->|brief| A
     M -->|issue + code| R
     M -->|screenshot| C
@@ -43,7 +76,7 @@ flowchart TB
 
 ## Agents
 
-| Agent | Role | Model (swarm) | Claude Code |
+| Agent | Role | OpenCode | Claude Code |
 |-------|------|---------------|-------------|
 | **MONOLITH-00** | Orchestrator — talks to you, writes issues and briefs, takes product decisions, merges, reports | `deepseek/deepseek-flash#high` | the session itself |
 | **ASU-001** | Builder — one issue in its own worktree, every scenario tested, L0/L1 only, commits, never pushes | `deepseek/deepseek-flash#low` | `builder` (Sonnet) |
@@ -53,6 +86,12 @@ flowchart TB
 The swarm runs on one model: a clean context matters more than a different name. For issues on
 security, money or real data, add a review by a **strong model of another family** (it catches
 different errors); a weaker one is worse than the same model with a clean context.
+
+## Models
+
+In OpenCode each agent is a file in `~/.config/opencode/agents`, with its model inside.
+`./install.sh model` changes it for all four: DeepSeek, a free model, or any other one.
+Details, efforts and costs: [docs/models.md](docs/models.md).
 
 ## Workflow
 
@@ -98,297 +137,32 @@ Each project's `AGENTS.md` names three commands (template in the root `AGENTS.md
 Agents never run L2. Test output is the heaviest thing in a context, and on a project
 with a 2-hour gate the old loop ran it up to three times per review round.
 
-### Waiting for CI without a model (`bin/loop.sh`)
+Long test suites run in the CI, and a script waits for them without using a model:
+[docs/ci.md](docs/ci.md).
 
-`bin/loop.sh` works the issues first, then waits for every PR's CI with `gh pr checks --watch` (no model, zero tokens), hands MONOLITH only the tail of a failing log, and stops after `MAX_CI_ROUNDS` (default 2) fix rounds. Green PRs are listed, never auto-merged.
+## Before you trust it
 
-### CI gate on GitHub (`templates/github/gate.yml`)
+What we measured in December 2026, on real issues of one project, with DeepSeek Flash:
 
-One workflow for every project: L0 first, then the full suite split into parallel shards.
-**Public repos** run on GitHub-hosted `ubuntu-latest` (free, 4 CPU / 16 GB). **Private repos** run on a self-hosted, ephemeral runner in its own LXC (no GitHub minutes, RAM of your choice), chosen automatically by `github.event.repository.private`. Never attach a self-hosted runner to a public repo.
-
-Runner LXC (separate from the MECHANUS one): `bin/new-runner-lxc.sh`, then a fine-grained PAT ("Administration: read and write" on those repos) in `/etc/gh-runner.env`, then one `systemctl enable --now gh-runner@<owner>--<repo>--<n>` per parallel shard. Each instance takes one job, wipes its workspace and registers again.
-
-## Models & providers
-
-`deepseek/deepseek-flash` is an alias: DeepSeek points it at its latest Flash (V4.1-Flash-1214
-since 2026-12-14), so a new Flash needs no change here. Reasoning effort goes after a `#`
-(`deepseek/deepseek-flash#low`, `#high`, `#max`; default `high`). DeepSeek charges half price
-outside peak hours (peak: Mon-Fri 01:00-04:00 and 06:00-10:00 UTC): run long queues then.
-
-Each agent pins its own model, so the swarm can run on a **mix** of providers.
-Add a provider once, then point any agent at it.
-
-| Agent | Where to change it | Current model |
-|-------|--------------------------|--------------|
-| MONOLITH-00 | `~/.config/opencode/agents/MONOLITH-00.md`, line `model:` | `deepseek/deepseek-flash#high` |
-| ASU-001 | `~/.config/opencode/agents/ASU-001.md`, line `model:` | `deepseek/deepseek-flash#low` |
-| ARBITER | `~/.config/opencode/agents/ARBITER.md`, line `model:` | `deepseek/deepseek-flash#low` |
-| RECON | `~/.config/opencode/agents/RECON.md`, line `model:` | `deepseek/deepseek-flash` |
-
-Running `./install.sh opencode` again keeps the models you changed.
-
-Add a provider:
-
-```bash
-opencode auth login qwen     # interactive: paste the API key
-```
-
-Then change the agent's `model` field and restart opencode.
-
-## Setup
-
-1. Install **OpenCode 2** (the background-subagent mode requires it):
-
-   ```bash
-   curl -fsSL https://opencode.ai/install | bash
-   ```
-
-2. Authenticate your model providers (`opencode auth login …`).
-3. Clone your project repos into `/workspace/` and fix the pointers in `AGENTS.md`.
-
-## Claude Code
-
-The same method runs inside a Claude Code session, no server needed: the session is MONOLITH, `builder` (Sonnet) and `arbiter` (Opus) are its subagents, each issue gets its own git worktree.
-
-```bash
-./install.sh claude           # links the skill and the two agents into ~/.claude
-```
-
-**In OpenCode** the same method is `./install.sh opencode`: one file per agent in `~/.config/opencode/agents`, with model, permissions and step limit inside. ARBITER and RECON cannot edit, and ASU/ARBITER have a `steps` cap, so a runaway loop stops by itself. `./install.sh remove opencode` (or `claude`) takes everything back.
-
-Then ask Claude Code to "work issue #42 with mechanus". The skill (`skills/mechanus/SKILL.md`) holds the procedure and the brief templates; the same `SKILL.md` works in OpenCode, where the builder and arbiter are ASU-001 and ARBITER.
-
-## Deployment (bare-metal, official)
-
-The official deployment is **bare-metal**: OpenCode 2 runs directly on the host
-under systemd. No container is involved.
-
-### 1. Install OpenCode 2
-
-```bash
-curl -fsSL https://opencode.ai/install | bash -s -- --version 2.6.7   # pin the version
-ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode
-```
-
-### 2. Global config
-
-OpenCode reads its global config from `/root/.config/opencode/opencode.json`.
-Copy the repo config there:
-
-```bash
-mkdir -p /root/.config/opencode
-cp /workspace/mechanus/opencode.json /root/.config/opencode/opencode.json
-/workspace/mechanus/install.sh opencode      # agents and skill
-```
-
-### 3. Provider key (never committed)
-
-This repo carries **no API key**. Supply the DeepSeek key in one of these ways:
-
-- Interactive login, stored in OpenCode's auth store (outside git):
-
-  ```bash
-  opencode auth login deepseek
-  ```
-
-- A `provider` block in the **global** config only:
-
-  ```json
-  {
-    "provider": {
-      "deepseek": { "options": { "apiKey": "sk-…" } }
-    }
-  }
-  ```
-
-- From an env var: keep `DEEPSEEK_API_KEY` in a root-only env file and inject it
-  into the global config at deploy time:
-
-  ```bash
-  jq --arg k "$DEEPSEEK_API_KEY" \
-    '.provider.deepseek.options.apiKey = $k' \
-    /root/.config/opencode/opencode.json > /tmp/oc.json \
-    && mv /tmp/oc.json /root/.config/opencode/opencode.json
-  ```
-
-The `<PROVIDER>_API_KEY` naming convention is preserved (e.g. `QWEN_API_KEY`).
-
-### 4. systemd unit + service config
-
-The web UI is served by OpenCode's **background service**, run under systemd.
-The service reads its hostname/port/password from
-`/root/.config/opencode/service.json`:
-
-```json
-{
-  "hostname": "0.0.0.0",
-  "port": 4096,
-  "password": "<generated>"
-}
-```
-
-(`opencode service get password` prints the current password.)
-
-`/etc/systemd/system/opencode-web.service`:
-
-```ini
-[Unit]
-Description=OpenCode Web UI
-After=network.target
-
-[Service]
-Type=simple
-User=root
-Environment=PATH=/root/.opencode/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/root/.opencode/bin/opencode serve --service
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Then:
-
-```bash
-systemctl daemon-reload
-systemctl enable --now opencode-web
-```
-
-- Listens on **port 4096** (from `service.json`).
-- Basic-auth username is always `opencode`; the password is the one in
-  `service.json` (generated and kept by OpenCode).
-
-### 5. Exposure (Traefik, no login)
-
-The service is published at **https://ai.yourdomain.com** through Traefik, which
-terminates TLS and **injects OpenCode's basic auth on every request**, so the web
-UI works with **no login and no pairing** (permanently — OpenCode V2 has no
-"unsecured" mode, so the proxy supplies the credentials). Access stays restricted
-to the LAN via an `ipAllowList`. Example Traefik dynamic config:
-
-```yaml
-http:
-  middlewares:
-    lan-only:
-      ipAllowList:
-        sourceRange:
-          - "192.168.0.0/16"
-          - "100.64.0.0/10"
-    opencode-auth:
-      headers:
-        customRequestHeaders:
-          Authorization: "Basic <base64(opencode:<password>)>"
-  routers:
-    ai:
-      rule: Host(`ai.yourdomain.com`)
-      entryPoints: [websecure]
-      service: opencode
-      middlewares: [lan-only@file, opencode-auth@file]
-  services:
-    opencode:
-      loadBalancer:
-        servers:
-          - url: "http://<LAN_IP>:4096"
-```
-
-`<base64(opencode:<password>)>` = `printf 'opencode:%s' "$PW" | base64`.
-Anyone on the LAN can use the web UI without logging in; to require SSO again,
-add an `oauth@file` middleware to the router.
-
-### Updates
-
-```bash
-git -C /workspace/mechanus pull
-/workspace/mechanus/install.sh opencode      # agents and skill; the models you changed stay
-opencode upgrade <version>
-systemctl restart opencode-web
-```
-
-## Docker (local testing / on-demand)
-
-> **Secondary.** Use Docker to test locally or bring the swarm up quickly without
-> touching the host. The official deployment is bare-metal (see above).
-
-The container setup (OpenCode 2 + providers injected from env):
-
-```bash
-cp .env.example .env        # fill in your *_API_KEY values
-docker compose up -d --build
-```
-
-- Web UI on http://localhost:4096 (`PORT` in `.env`).
-- Project repos are mounted at `/workspace` (`WORKSPACE_PATH` in `.env`).
-- State (sessions, auth) persists in the `mechanus-state` volume.
-- Add a provider: append `QWEN_API_KEY=…` to `.env` and restart.
-- Update: `git pull && docker compose up -d --build`.
+- An issue costs about 4 cents and takes 5 to 10 minutes. The issues were written with care, with
+  *Given / When / Then* scenarios: vague ones do worse.
+- The arbiter approved almost everything. Reviewed again by a stronger model, **about one approved
+  issue in four had a real defect**. For changes that touch data, keys, money or installation, have
+  a strong model of another family, or a person, look at the PR before you merge.
+- Not tried: the whole team on the free models, and the Proxmox part on a real Proxmox.
 
 ## Layout
 
-- `install.sh` — installs the skill and the agents in Claude Code or OpenCode
-- `opencode.json` — OpenCode defaults for the MECHANUS machine (default agent, output limits)
-- `agents/` — the OpenCode agents, one complete file each (model, permissions, instructions)
-- `AGENTS.md` — project index (pointers to each repo's own `AGENTS.md`)
-- `templates/github/gate.yml` — CI gate template (L0 + sharded L2, runner chosen by repo visibility)
-- `bin/` — scripts (`issue.sh`, `loop.sh`, `new-lxc.sh`)
-- `docker/` — container setup for local testing (Dockerfile, entrypoint, compose)
-- `skills/mechanus/` — the MECHANUS method as a portable skill (Claude Code and OpenCode): interview → issue → builder → arbiter → PR
-- `claude/agents/` — Claude Code builder (Sonnet) and arbiter (Opus); `install.sh claude` links them and the skill into `~/.claude`
-- `skills/` — curated skill set
-
-## Access
-
-- **Web UI**: `https://ai.yourdomain.com` (Traefik, LAN-only, no login) or
-  `http://<LAN_IP>:4096` on the LAN (basic auth: `opencode` / service password).
-- **SSH**: `ssh root@<LAN_IP>` (LAN) or `ssh root@<YOUR_NETBIRD_HOST>` (NetBird).
-
-## Provisioning
-
-### On the Proxmox host (once)
-
-Create the LXC (VMID `<VMID>`, Ubuntu, **privileged**, sizing up to you). Enable
-**Features → Nesting** (`keyctl` is unprivileged-only; skip it). Then:
-
-```bash
-# Static IP + DNS (gateway/router is <GATEWAY_IP>; adjust to your LAN)
-pct set <VMID> -net0 name=eth0,bridge=vmbr0,firewall=1,hwaddr=<MAC>,ip=<LAN_IP>/24,gw=<GATEWAY_IP>,type=veth
-pct set <VMID> -nameserver <GATEWAY_IP>
-# Docker needs AppArmor disabled (see gotchas)
-echo 'lxc.apparmor.profile: unconfined' >> /etc/pve/lxc/<VMID>.conf
-pct reboot <VMID>
-```
-
-Then install the in-LXC steps with `bin/new-lxc.sh`.
-
-### Inside the LXC
-
-```bash
-git clone https://github.com/dexRand/mechanus.git /workspace/mechanus
-bash /workspace/mechanus/bin/new-lxc.sh
-```
-
-Then set the secrets (never in git):
-
-```bash
-opencode auth login        # DeepSeek API key
-# GitHub fine-grained PAT -> ~/.git-credentials (see new-lxc.sh)
-gh auth login              # bin/loop.sh waits for CI with gh
-```
-
-## Known gotchas (hard-won)
-
-- **Old CPU (no AVX2)**: bun-compiled binaries built for AVX2 crash with `SIGILL`.
-  Prefer Go/Rust/C or Python tools, or Docker images, when adding software.
-- **Docker + AppArmor in LXC**: `lxc.apparmor.profile: unconfined` alone is NOT
-  enough — Docker still fails to load its `docker-default` profile. The working fix
-  is `mv /usr/sbin/apparmor_parser /usr/sbin/apparmor_parser.disabled` (a future
-  `apt upgrade` may restore it).
-- **NetBird rewrites `/etc/resolv.conf`** to its own IP (`100.67.x.x`), which breaks
-  DNS (and thus `netbird up` itself). Fix: pin `resolv.conf` (`chattr +i`) or set a
-  DNS nameserver in the NetBird dashboard.
-- **NetBird setup keys are one-time** — a `netbird down` followed by `up` can get
-  stuck in "login backoff" until DNS is fixed AND a fresh setup key is used.
+| Folder | What |
+|---|---|
+| `install.sh` | installs the skill and the agents in Claude Code or OpenCode |
+| `skills/mechanus/` | the method: procedure and brief templates |
+| `agents/`, `claude/agents/` | the agents, for OpenCode and for Claude Code |
+| `ansible/` | sets up a machine; Docker uses the same steps |
+| `tofu/` | creates the machine on Proxmox |
+| `docker/`, `docker-compose.yml` | the container |
+| `bin/` | `loop.sh` (a list of issues, then the CI), `issue.sh`, `screenshot.sh`, `new-lxc.sh` |
+| `AGENTS.md`, `templates/` | index of your projects, CI template |
 
 ## Principles
 
