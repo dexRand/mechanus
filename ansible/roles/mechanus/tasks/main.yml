@@ -1,0 +1,250 @@
+# The steps, in order. Each one has a tag with the same name.
+
+- name: Look at what is already here
+  ansible.builtin.import_tasks: existing.yml
+  tags: always
+
+- name: Base | Install the basic tools
+  ansible.builtin.apt:
+    name: [curl, git, gh, jq, ca-certificates]
+    update_cache: true
+    cache_valid_time: 3600
+  tags: base
+
+# --- Docker: the projects' tests run in it, with a memory limit ---
+
+- name: Docker | Install
+  ansible.builtin.shell:
+    cmd: set -o pipefail; curl -fsSL https://get.docker.com | sh
+    creates: /usr/bin/docker
+    executable: /bin/bash
+  tags: docker
+
+# In an LXC Docker cannot load its AppArmor profile, and no container starts.
+- name: AppArmor | Turn off its parser, only in an LXC
+  ansible.builtin.command:
+    cmd: mv /usr/sbin/apparmor_parser /usr/sbin/apparmor_parser.disabled
+    removes: /usr/sbin/apparmor_parser
+  when: ansible_facts['virtualization_type'] == 'lxc'
+  notify: Restart docker
+  tags: apparmor
+
+# A VPN such as NetBird rewrites resolv.conf: write it and lock it.
+- name: DNS | Write and lock resolv.conf
+  when: dns_addresses | length > 0
+  tags: dns
+  block:
+    - name: DNS | Unlock it if the addresses change
+      ansible.builtin.command: chattr -i /etc/resolv.conf
+      when: resolv_conf != wanted_resolv_conf
+      changed_when: false
+      failed_when: false
+    - name: DNS | Write it
+      ansible.builtin.copy:
+        content: "{{ wanted_resolv_conf }}"
+        dest: /etc/resolv.conf
+        mode: "0644"
+        follow: false
+    - name: DNS | Lock it
+      ansible.builtin.command: chattr +i /etc/resolv.conf
+      changed_when: false
+      failed_when: false
+
+# --- OpenCode. From 2.5 to 2.6 its database cannot go back: no copy, no upgrade ---
+
+- name: OpenCode | Install
+  ansible.builtin.shell:
+    cmd: set -o pipefail; curl -fsSL https://opencode.ai/install | bash -s -- --version {{ mechanus_opencode_version }}
+    executable: /bin/bash
+  environment:
+    HOME: /root
+  when: opencode_installed == ''
+  changed_when: true
+  notify: Restart opencode-web
+  tags: opencode
+
+- name: OpenCode | Upgrade, only if asked
+  when: upgrade_opencode
+  tags: opencode
+  block:
+    - name: OpenCode | Stop the service
+      ansible.builtin.systemd_service:
+        name: opencode-web
+        state: stopped
+      failed_when: false
+    - name: OpenCode | Copy the data
+      ansible.builtin.copy:
+        src: /root/.local/share/opencode/
+        dest: "/root/.local/share/opencode.before-{{ mechanus_opencode_version }}/"
+        remote_src: true
+        mode: preserve
+      when: opencode_data.stat.exists
+    - name: OpenCode | Install the new version
+      ansible.builtin.shell:
+        cmd: set -o pipefail; curl -fsSL https://opencode.ai/install | bash -s -- --version {{ mechanus_opencode_version }}
+        executable: /bin/bash
+      environment:
+        HOME: /root
+      changed_when: true
+  always:
+    - name: OpenCode | Start the service again, also if the upgrade failed
+      ansible.builtin.systemd_service:
+        name: opencode-web
+        state: started
+      failed_when: false
+
+- name: OpenCode | Another version stays
+  ansible.builtin.debug:
+    msg: >-
+      OpenCode {{ opencode_installed }} stays as it is. For {{ mechanus_opencode_version }}
+      add: -e mechanus_opencode_upgrade=true
+  when:
+    - opencode_installed not in ['', mechanus_opencode_version]
+    - not upgrade_opencode
+  tags: opencode
+
+- name: OpenCode | Put it in the PATH
+  ansible.builtin.file:
+    src: /root/.opencode/bin/opencode
+    dest: /usr/local/bin/opencode
+    state: link
+    force: true
+  tags: opencode
+
+# --- MECHANUS itself ---
+
+- name: Repo | Download MECHANUS
+  ansible.builtin.git:
+    repo: "{{ mechanus_repo }}"
+    dest: "{{ mechanus_dir }}"
+    version: main
+    update: false
+  when: not found.results[0].stat.exists
+  tags: [config, agents]
+
+# --- Configuration: your settings win over ours, keys only in files of root ---
+
+- name: Config | Its folder
+  ansible.builtin.file:
+    path: /root/.config/opencode
+    state: directory
+    mode: "0700"
+  tags: config
+
+- name: Config | Write opencode.json
+  ansible.builtin.copy:
+    content: "{{ new_config | to_nice_json(sort_keys=False) }}\n"
+    dest: /root/.config/opencode/opencode.json
+    mode: "0600"
+    backup: true
+  no_log: true
+  notify: Restart opencode-web
+  tags: config
+
+- name: Agents | They were in opencode.json, now they are files
+  ansible.builtin.debug:
+    msg: >-
+      The four agents start again from the default models. If you had changed them, the old
+      opencode.json is next to the new one, with the date in its name.
+  when: old_agents | length > 0
+  tags: agents
+
+- name: Agents | Install the agents and the skill
+  ansible.builtin.command: "{{ mechanus_dir }}/install.sh opencode"
+  environment:
+    HOME: /root
+  register: agents
+  changed_when: "'Nothing to change.' not in agents.stdout | default('')"
+  notify: Restart opencode-web
+  tags: agents
+
+- name: Agents | Say what was kept
+  ansible.builtin.debug:
+    var: agents.stdout_lines
+  when: agents is changed and agents.stdout_lines | default([]) | length > 1
+  tags: agents
+
+# --- The web UI, as a service ---
+
+- name: Service | Folder for the password
+  ansible.builtin.file:
+    path: /etc/mechanus
+    state: directory
+    mode: "0700"
+  tags: service
+
+- name: Service | Write the password
+  ansible.builtin.copy:
+    content: |
+      OPENCODE_SERVER_USERNAME=opencode
+      OPENCODE_SERVER_PASSWORD={{ web_password }}
+    dest: /etc/mechanus/web.env
+    mode: "0600"
+  no_log: true
+  notify: Restart opencode-web
+  tags: service
+
+- name: Service | Keep the variables you had added to the old service
+  ansible.builtin.copy:
+    content: "{{ old_variables | join('\n') }}\n"
+    dest: /etc/mechanus/extra.env
+    mode: "0600"
+    force: false
+  when: old_variables | length > 0
+  no_log: true
+  tags: service
+
+- name: Service | Private copy of a unit that was not ours
+  ansible.builtin.copy:
+    content: "{{ old_unit }}"
+    dest: /etc/mechanus/opencode-web.service.before
+    mode: "0600"
+    force: false
+  when: old_unit != '' and '(MECHANUS)' not in old_unit
+  no_log: true
+  tags: service
+
+- name: Service | Write the unit
+  ansible.builtin.template:
+    src: opencode-web.service.j2
+    dest: /etc/systemd/system/opencode-web.service
+    mode: "0644"
+  diff: false                           # an old unit can have passwords in it
+  notify: Restart opencode-web
+  tags: service
+
+- name: Service | Start it, now and at every boot
+  ansible.builtin.systemd_service:
+    name: opencode-web
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode
+  tags: service
+
+# --- Does it work? ---
+
+- name: Check | Restart now what changed
+  ansible.builtin.meta: flush_handlers
+  tags: always
+
+- name: Check | The web UI answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ web_port }}/api/info"   # the home page answers without a password too
+    url_username: opencode
+    url_password: "{{ web_password }}"
+    force_basic_auth: true
+  register: answer
+  until: answer.status == 200
+  retries: 30
+  delay: 1
+  when: not ansible_check_mode
+  tags: service
+
+- name: Check | What to do now
+  ansible.builtin.debug:
+    msg:
+      - "Web UI: http://{{ ansible_facts['default_ipv4']['address'] | default('<address>') }}:{{ web_port }}, user opencode"
+      - "Password: in /etc/mechanus/web.env on the machine"
+      - "For bin/loop.sh, on the machine: gh auth login && gh auth setup-git"
+  tags: service

@@ -1,0 +1,126 @@
+# Reads the machine and decides the values to use. It changes nothing.
+
+- name: Existing | Which files are there
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /root/.config/opencode/opencode.json
+    - /root/.config/opencode/service.json
+    - /etc/mechanus/web.env
+    - /etc/systemd/system/opencode-web.service
+    - /etc/resolv.conf
+  register: files
+
+- name: Existing | Read them
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ files.results | selectattr('stat.exists') | map(attribute='item') }}"
+  register: contents
+  no_log: true
+
+- name: Existing | Is MECHANUS already downloaded
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: ["{{ mechanus_dir }}", "{{ mechanus_dir }}/install.sh", /root/.opencode/bin/opencode]
+  register: found
+
+- name: Existing | It must not be an old copy
+  ansible.builtin.fail:
+    msg: "{{ mechanus_dir }} is an old copy. On the machine run: git -C {{ mechanus_dir }} pull. Nothing was changed."
+  when: found.results[0].stat.exists and not found.results[1].stat.exists
+
+- name: Existing | Is there OpenCode data
+  ansible.builtin.stat:
+    path: /root/.local/share/opencode
+  register: opencode_data
+
+- name: Existing | Which OpenCode is installed
+  ansible.builtin.command: /root/.opencode/bin/opencode --version
+  environment:                          # it writes a log at every start: not in the real home
+    HOME: /tmp
+    XDG_DATA_HOME: /tmp/mechanus-check
+    XDG_STATE_HOME: /tmp/mechanus-check
+    XDG_CACHE_HOME: /tmp/mechanus-check
+  register: opencode_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Existing | OpenCode must start, or we cannot tell its version
+  ansible.builtin.fail:
+    msg: "/root/.opencode/bin/opencode does not start: {{ opencode_version.stderr | default('') }}. Nothing was changed."
+  when: found.results[2].stat.exists and opencode_version.rc != 0
+
+- name: Existing | Contents by file name
+  ansible.builtin.set_fact:
+    text: "{{ dict(contents.results | map(attribute='item') | zip(contents.results | map(attribute='content') | map('b64decode'))) }}"
+  no_log: true
+
+- name: Existing | opencode.json must be valid, or nothing is touched
+  ansible.builtin.set_fact:
+    old_config: "{{ text['/root/.config/opencode/opencode.json'] | default('{}', true) | from_json }}"
+    old_service: "{{ text['/root/.config/opencode/service.json'] | default('{}', true) | from_json }}"
+    old_unit: "{{ text['/etc/systemd/system/opencode-web.service'] | default('') }}"
+    resolv_conf: "{{ text['/etc/resolv.conf'] | default('') }}"
+  no_log: true
+
+- name: Existing | Decide
+  ansible.builtin.set_fact:
+    opencode_installed: "{{ opencode_version.stdout | default('') | regex_search('[0-9]+[0-9.]*') | default('', true) }}"
+    # Every NAME=value of the old service, also when a line has more than one.
+    old_environment: >-
+      {{ old_unit | regex_findall('(?m)^Environment=(.*)$') | join(' ')
+         | regex_findall('"[^"]+"|[^ "]+') | map('replace', '"', '') | list }}
+    old_env_files: >-
+      {{ old_unit | regex_findall('(?m)^EnvironmentFile=(.*)$')
+         | reject('search', '/etc/mechanus/(web|extra).env') | list }}
+    # A list or a text, with commas or spaces: we take the addresses in it.
+    dns_addresses: "{{ mechanus_dns | string | regex_findall('[0-9a-fA-F]*[.:][0-9a-fA-F.:]+') }}"
+    old_agents: "{{ old_config.agents | default({}) | dict2items | selectattr('key', 'in', ['MONOLITH-00', 'ASU-001', 'ARBITER', 'RECON']) | list }}"
+    # The four agents were in opencode.json: now they are files, written by install.sh.
+    kept_config: >-
+      {{ old_config | combine({'agents': old_config.agents | default({}) | dict2items
+         | rejectattr('key', 'in', ['MONOLITH-00', 'ASU-001', 'ARBITER', 'RECON']) | items2dict}) }}
+    web_port: >-
+      {{ mechanus_port | string
+         or (old_unit | regex_findall('--port[ =]([0-9]+)') | first | default(''))
+         or (old_service.port | default('') | string)
+         or '4096' }}
+    web_address: >-
+      {{ mechanus_address
+         or (old_unit | regex_findall('--hostname[ =]([^ \n]+)') | first | default(''))
+         or (old_service.hostname | default(''))
+         or '0.0.0.0' }}
+  no_log: true
+
+- name: Existing | The password. From the variable, our file, the old service, service.json; else a new one
+  ansible.builtin.set_fact:
+    wanted_resolv_conf: "{% for address in dns_addresses %}nameserver {{ address }}\n{% endfor %}"
+    web_password: >-
+      {{ mechanus_password
+         or (text['/etc/mechanus/web.env'] | default('') | regex_findall('(?m)^OPENCODE_SERVER_PASSWORD=(.*)$') | first | default(''))
+         or (old_environment | select('match', 'OPENCODE_SERVER_PASSWORD=') | map('regex_replace', '^[^=]*=', '') | first | default(''))
+         or (old_service.password | default(''))
+         or lookup('ansible.builtin.password', '/dev/null', length=24, chars=['ascii_letters', 'digits']) }}
+    old_variables: >-
+      {{ old_environment | reject('match', '(PATH|OPENCODE_SERVER_PASSWORD|OPENCODE_SERVER_USERNAME)=') | list }}
+  no_log: true
+
+- name: Existing | Upgrade OpenCode only if asked
+  ansible.builtin.set_fact:
+    upgrade_opencode: >-
+      {{ mechanus_opencode_upgrade | bool and opencode_installed not in ['', mechanus_opencode_version] }}
+
+- name: Existing | New opencode.json = our defaults, then your settings
+  ansible.builtin.set_fact:
+    new_config: >-
+      {{ lookup('ansible.builtin.file', role_path + '/../../../opencode.json') | from_json
+         | combine(kept_config, recursive=True) }}
+  no_log: true
+
+- name: Existing | ...then the keys given now
+  ansible.builtin.set_fact:
+    new_config: >-
+      {{ new_config | combine({'provider': {item.key: {'options': {'apiKey': item.value}}}}, recursive=True) }}
+  loop: "{{ mechanus_api_keys | dict2items | selectattr('value') }}"
+  no_log: true

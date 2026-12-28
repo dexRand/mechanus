@@ -1,0 +1,12 @@
+# Sets up the MECHANUS machine. See docs/homelab.md.
+#
+#   On the machine itself:   sudo -E ansible-playbook -i localhost, -c local ansible/playbook.yml
+#   From your computer:      ansible-playbook -i 192.168.1.50, -u root ansible/playbook.yml
+#
+# Add --check --diff to see what would change, --tags config to run only one step.
+- name: MECHANUS machine
+  hosts: all
+  become: true
+  force_handlers: true       # if a step fails, what already changed is restarted anyway
+  roles:
+    - mechanus
