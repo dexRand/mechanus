@@ -46,7 +46,7 @@ flowchart TB
 | Agente | Ruolo | Modello (sciame) | Claude Code |
 |--------|-------|------------------|-------------|
 | **MONOLITH-00** | Orchestratore — parla con te, scrive issue e brief, prende le decisioni di prodotto, unisce, riporta | `deepseek/deepseek-flash#high` | la sessione stessa |
-| **ASU-001** | Builder — un'issue nel suo worktree, un test per ogni scenario, solo L0/L1, committa, non pusha | `deepseek/deepseek-flash` | `builder` (Sonnet) |
+| **ASU-001** | Builder — un'issue nel suo worktree, un test per ogni scenario, solo L0/L1, committa, non pusha | `deepseek/deepseek-flash#low` | `builder` (Sonnet) |
 | **ARBITER** | Arbitro — contesto pulito, prova a **smontare** il diff rispetto all'issue, misura; non può modificare file | `deepseek/deepseek-flash#low` | `arbiter` (Opus) |
 | **RECON** | Visione — guarda gli screenshot e riporta a parole; non può modificare file | `deepseek/deepseek-flash` | non serve (Claude vede le immagini) |
 
@@ -123,7 +123,7 @@ provider. Aggiungi un provider una volta, poi puntaci qualsiasi agente.
 | Agente | Campo in `opencode.json` | Esempio di cambio |
 |--------|--------------------------|-------------------|
 | MONOLITH-00 | `agents["MONOLITH-00"].model` | `qwen/qwen-max` |
-| ASU-001 | `agents["ASU-001"].model` | `deepseek/deepseek-flash` |
+| ASU-001 | `agents["ASU-001"].model` | `deepseek/deepseek-flash#low` |
 | ARBITER | `agents["ARBITER"].model` | `anthropic/claude-sonnet-4-6` |
 | RECON | `agents["RECON"].model` | `deepseek/deepseek-flash` |
 
