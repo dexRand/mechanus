@@ -155,7 +155,7 @@ Lo stesso metodo gira dentro una sessione di Claude Code, senza server: la sessi
 bin/install-claude.sh        # collega skills/mechanus e claude/agents in ~/.claude
 ```
 
-**OpenCode** (V2) legge anche `~/.claude/skills`, quindi su una macchina con tutti e due basta il collegamento sopra. Sulla LXC bare-metal (solo OpenCode): `ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus`. In `opencode.json` ARBITER e RECON non possono modificare file (`permissions`) e ASU/ARBITER hanno un tetto di passi (`steps`), così un ciclo impazzito si ferma da solo.
+**OpenCode** (V2) legge anche `~/.claude/skills`, quindi su una macchina con tutti e due basta il collegamento sopra. Sulla LXC bare-metal (solo OpenCode): `mkdir -p ~/.config/opencode/skills && ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus`. In `opencode.json` ARBITER e RECON non possono modificare file (`permissions`) e ASU/ARBITER hanno un tetto di passi (`steps`), così un ciclo impazzito si ferma da solo.
 
 Poi chiedi a Claude Code di «lavorare la issue #42 con mechanus». La skill (`skills/mechanus/SKILL.md`) contiene la procedura e i modelli dei brief; lo stesso `SKILL.md` vale in OpenCode, dove builder e arbitro sono ASU-001 e ARBITER.
 
@@ -311,7 +311,7 @@ git -C /workspace/mechanus pull
 # Le modifiche locali ad `agents` vengono sovrascritte.
 f=/root/.config/opencode/opencode.json; t=$(mktemp)
 jq --slurpfile r /workspace/mechanus/opencode.json '.agents = $r[0].agents' "$f" > "$t" && mv "$t" "$f"
-opencode upgrade --major <versione>
+opencode upgrade <versione>
 systemctl restart opencode-web
 ```
 
@@ -382,7 +382,6 @@ Poi imposta i segreti (mai in git):
 opencode auth login        # DeepSeek API key
 # GitHub fine-grained PAT -> ~/.git-credentials (vedi new-lxc.sh)
 gh auth login              # bin/loop.sh aspetta la CI con gh
-ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus
 ```
 
 ## Gotchas noti (sudati)

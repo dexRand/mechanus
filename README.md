@@ -154,7 +154,7 @@ The same method runs inside a Claude Code session, no server needed: the session
 bin/install-claude.sh        # links skills/mechanus and claude/agents into ~/.claude
 ```
 
-**OpenCode** (V2) also reads `~/.claude/skills`, so on a machine with both the link above is enough. On the bare-metal LXC (OpenCode only): `ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus`. In `opencode.json` ARBITER and RECON cannot edit (`permissions`) and ASU/ARBITER have a `steps` cap, so a runaway loop stops by itself.
+**OpenCode** (V2) also reads `~/.claude/skills`, so on a machine with both the link above is enough. On the bare-metal LXC (OpenCode only): `mkdir -p ~/.config/opencode/skills && ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus`. In `opencode.json` ARBITER and RECON cannot edit (`permissions`) and ASU/ARBITER have a `steps` cap, so a runaway loop stops by itself.
 
 Then ask Claude Code to "work issue #42 with mechanus". The skill (`skills/mechanus/SKILL.md`) holds the procedure and the brief templates; the same `SKILL.md` works in OpenCode, where the builder and arbiter are ASU-001 and ARBITER.
 
@@ -308,7 +308,7 @@ git -C /workspace/mechanus pull
 # Local changes to `agents` are overwritten.
 f=/root/.config/opencode/opencode.json; t=$(mktemp)
 jq --slurpfile r /workspace/mechanus/opencode.json '.agents = $r[0].agents' "$f" > "$t" && mv "$t" "$f"
-opencode upgrade --major <version>
+opencode upgrade <version>
 systemctl restart opencode-web
 ```
 
@@ -379,7 +379,6 @@ Then set the secrets (never in git):
 opencode auth login        # DeepSeek API key
 # GitHub fine-grained PAT -> ~/.git-credentials (see new-lxc.sh)
 gh auth login              # bin/loop.sh waits for CI with gh
-ln -sfn /workspace/mechanus/skills/mechanus ~/.config/opencode/skills/mechanus
 ```
 
 ## Known gotchas (hard-won)
