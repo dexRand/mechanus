@@ -14,15 +14,13 @@ ENV PATH="/root/.opencode/bin:${PATH}"
 # Verify the pinned version.
 RUN opencode --version
 
-# MECHANUS config + agents + scripts (source of truth lives in this repo).
+# The MECHANUS agents and skill, installed like on any other computer.
 WORKDIR /mechanus
-COPY opencode.json ./
+COPY install.sh opencode.json AGENTS.md ./
 COPY agents/ ./agents/
+COPY skills/ ./skills/
 COPY bin/ ./bin/
-COPY AGENTS.md ./
-# In the image the repo is in /mechanus: /workspace is where your projects are mounted.
-RUN sed -i 's#/workspace/mechanus/#/mechanus/#g' opencode.json
-COPY skills/mechanus /root/.config/opencode/skills/mechanus
+RUN ./install.sh opencode
 
 # Workspace: mount your project repos here.
 RUN mkdir -p /workspace

@@ -44,13 +44,12 @@ cd /workspace
 [ -d mechanus/.git ] || git clone https://github.com/dexRand/mechanus.git mechanus
 # Clone the project repos (public clone as-is; private need the GitHub token first).
 
-# --- 6. Global agents (so MONOLITH/ASU/ARBITER/RECON work from any repo) ------
-# Copy the repo's opencode.json (single source: models, `steps` caps, `edit`
-# denied to ARBITER and RECON). A copy, not a link: the provider key goes into
-# the global config (README §3) and must never land in the repo file.
-mkdir -p /root/.config/opencode/skills
+# --- 6. Agents, skill and global config ---------------------------------------
+# A copy of opencode.json, not a link: the provider key goes into the global config
+# (README §3) and must never land in the repo file.
+mkdir -p /root/.config/opencode
 cp /workspace/mechanus/opencode.json /root/.config/opencode/opencode.json
-ln -sfn /workspace/mechanus/skills/mechanus /root/.config/opencode/skills/mechanus
+/workspace/mechanus/install.sh opencode
 
 # --- 7. Web UI (opencode serve) as a service ---------------------------------
 PASS="${OPENCODE_WEB_PASSWORD:-$(openssl rand -hex 10)}"

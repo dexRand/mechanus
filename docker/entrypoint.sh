@@ -8,7 +8,7 @@ set -euo pipefail
 CONFIG_DIR="${OPENCODE_GLOBAL_CONFIG:-/root/.config/opencode}"
 mkdir -p "$CONFIG_DIR"
 
-# Start from the agents, so they exist in every project folder.
+# Start from the MECHANUS defaults (the agents are already in the global folder).
 providers="$(cat /mechanus/opencode.json)"
 for varname in $(compgen -e); do
   case "$varname" in
