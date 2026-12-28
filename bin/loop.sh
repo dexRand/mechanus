@@ -32,12 +32,27 @@ pr_for() {
     --jq ".[] | select(.headRefName | test(\"/$1-\")) | .number" | head -n1
 }
 
-# Tail of the failed CI logs of a PR (only the failing steps).
+# True while a PR has no checks. gh exits 1 in that case: read its text, not its exit code.
+no_checks() { local out; out=$(gh pr checks "$1" 2>&1) || true; [[ $out == *"no checks reported"* ]]; }
+
+# Tail of the failed CI logs of a PR (only the failing steps). Never fails: the fix round goes
+# ahead without the log. A run can be marked complete slightly after its last check, so retry.
 ci_log_tail() {
-  local branch run
-  branch=$(gh pr view "$1" --json headRefName --jq .headRefName)
-  run=$(gh run list --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId')
-  gh run view "$run" --log-failed 2>/dev/null | tail -n "$log_lines"
+  local branch run log
+  branch=$(gh pr view "$1" --json headRefName --jq .headRefName) || branch=
+  if [ -n "$branch" ]; then
+    run=$(gh run list --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=
+    if [ -n "$run" ]; then
+      for _ in 1 2 3 4 5 6; do
+        if log=$(gh run view "$run" --log-failed 2>/dev/null) && [ -n "$log" ]; then
+          tail -n "$log_lines" <<<"$log"
+          return 0
+        fi
+        sleep 10
+      done
+    fi
+  fi
+  echo "(CI log not available: read it with gh pr checks $1)"
 }
 
 # Phase 1: build + review, one issue at a time (MONOLITH does not wait for CI).
@@ -56,9 +71,10 @@ for issue in "$@"; do
   while :; do
     echo "=== CI for issue #$issue (PR #$pr) ==="
     # Right after a push the checks may not exist yet: wait up to 5 minutes for them to appear.
-    for _ in $(seq 1 30); do gh pr checks "$pr" 2>&1 | grep -q "no checks reported" || break; sleep 10; done
-    if gh pr checks "$pr" 2>&1 | grep -q "no checks reported"; then green+=("#$issue→PR#$pr (no CI configured)"); break; fi
-    if gh pr checks "$pr" --watch --fail-fast >/dev/null; then green+=("#$issue→PR#$pr"); break; fi
+    for _ in $(seq 1 30); do no_checks "$pr" || break; sleep 10; done
+    if no_checks "$pr"; then green+=("#$issue→PR#$pr (no CI configured)"); break; fi
+    # No --fail-fast: the log is available only when every job has finished.
+    if gh pr checks "$pr" --watch >/dev/null; then green+=("#$issue→PR#$pr"); break; fi
     round=$((round + 1))
     if [ "$round" -gt "$max_rounds" ]; then stuck+=("#$issue→PR#$pr (CI red after $max_rounds fix rounds)"); break; fi
     tail_log=$(ci_log_tail "$pr")
