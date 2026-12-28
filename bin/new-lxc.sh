@@ -22,9 +22,9 @@ mv /usr/sbin/apparmor_parser /usr/sbin/apparmor_parser.disabled 2>/dev/null || t
 systemctl restart docker
 
 # --- 3. opencode (OpenCode 2) ------------------------------------------------
-curl -fsSL https://opencode.ai/install | bash
+# Pinned to the version the swarm was tried with. The installer gives OpenCode 2 directly.
+curl -fsSL https://opencode.ai/install | bash -s -- --version "${OPENCODE_VERSION:-2.6.7}"
 export PATH="/root/.opencode/bin:$PATH"   # the installer only edits .bashrc
-opencode upgrade --major
 ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode
 
 # --- 4. Mesh VPN (e.g. NetBird) so the machine is reachable remotely ----------

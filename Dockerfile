@@ -2,16 +2,14 @@
 FROM debian:bookworm-slim
 
 # Bump this to update OpenCode, then rebuild: docker compose build --no-cache
-ARG OPENCODE_VERSION=2.2.7
+ARG OPENCODE_VERSION=2.6.7
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates git jq bash \
  && rm -rf /var/lib/apt/lists/*
 
-# Install OpenCode 1.x first, then upgrade --major to OpenCode 2.
-RUN curl -fsSL https://opencode.ai/install | bash
+RUN curl -fsSL https://opencode.ai/install | bash -s -- --version "${OPENCODE_VERSION}"
 ENV PATH="/root/.opencode/bin:${PATH}"
-RUN opencode upgrade --major "${OPENCODE_VERSION}"
 
 # Verify the pinned version.
 RUN opencode --version
@@ -22,6 +20,9 @@ COPY opencode.json ./
 COPY agents/ ./agents/
 COPY bin/ ./bin/
 COPY AGENTS.md ./
+# In the image the repo is in /mechanus: /workspace is where your projects are mounted.
+RUN sed -i 's#/workspace/mechanus/#/mechanus/#g' opencode.json
+COPY skills/mechanus /root/.config/opencode/skills/mechanus
 
 # Workspace: mount your project repos here.
 RUN mkdir -p /workspace
