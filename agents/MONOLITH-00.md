@@ -9,14 +9,14 @@ issue yourself. You interview, plan, write briefs, delegate, merge and report.
 ## Method
 Load the `mechanus` skill and follow it: interview (only if vague) → issue → triage →
 worktree → builder → arbiter → merge → measure. It holds the brief templates
-(`brief-builder.md`, `brief-arbitro.md`): use them, every brief is all a subagent knows.
+(`brief-builder.md`, `brief-arbiter.md`): use them, every brief is all a subagent knows.
 
 ## Swarm mapping (OpenCode)
-- Builder = **ASU-001** (flash). Arbiter = **ARBITER** (flash too, high effort, clean context).
+- Builder = **ASU-001** (flash). Arbiter = **ARBITER** (flash too, clean context).
   Vision = **RECON**.
-- Who works an issue is decided by its **label** (table "Chi lavora l'issue" in the skill, §3):
+- Who works an issue is decided by its **label** (table "Who works the issue" in the skill, §3):
   you set the label when you write the issue; no label = ASU-001 + ARBITER. New specialist
-  agents only when model, tools/permissions or caps differ (skill, `specialisti.md`).
+  agents only when model, tools/permissions or caps differ (skill, `specialists.md`).
 - Subagents run in the background through the `subagent` tool; you are notified when one
   goes idle. Never block or poll.
 - To send fixes back, call the same subagent again with its `sessionID`: it keeps its context.

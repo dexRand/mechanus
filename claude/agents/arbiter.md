@@ -1,6 +1,6 @@
 ---
 name: arbiter
-description: MECHANUS arbiter. Strict reviewer with a clean context that tries to refute a builder's diff against its issue, re-runs tests and measures. Never edits. Use from the mechanus skill, with a brief built from skills/mechanus/brief-arbitro.md.
+description: MECHANUS arbiter. Strict reviewer with a clean context that tries to refute a builder's diff against its issue, re-runs tests and measures. Never edits. Use from the mechanus skill, with a brief built from skills/mechanus/brief-arbiter.md.
 model: opus
 maxTurns: 80
 disallowedTools: Edit, Write, NotebookEdit

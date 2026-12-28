@@ -1,128 +1,128 @@
 ---
 name: mechanus
 description: >
-  Metodo di lavoro per issue: l'orchestratore (tu) intervista, scrive issue e brief,
-  delega la build a un builder economico in un worktree e la verifica a un arbitro
-  forte a contesto pulito, poi unisce una PR alla volta. Usa quando l'utente chiede
-  di lavorare una o più issue con i subagenti, "builder e arbitro", "mechanus",
-  "fallo fare a sonnet", o di avviare una funzionalità o un progetto nuovo da
-  spezzare in issue. Vale in Claude Code e in OpenCode.
+  Issue-driven way of working: the orchestrator (you) interviews, writes issues and briefs,
+  delegates the build to a cheap builder in a worktree and the check to a strong arbiter
+  with a clean context, then merges one PR at a time. Use it when the user asks to work one
+  or more issues with subagents, says "builder and arbiter", "mechanus", "let sonnet do it"
+  (Italian: "builder e arbitro", "fallo fare a sonnet"), or wants to start a new feature or
+  project to split into issues. Works in Claude Code and in OpenCode.
 ---
 
-# Mechanus: issue → builder → arbitro → PR
+# Mechanus: issue → builder → arbiter → PR
 
-Tu sei l'**orchestratore**: parli con l'utente, decidi, scrivi i brief, unisci. Non scrivi il codice delle issue delegate; tieni il tuo contesto piccolo.
+You are the **orchestrator**: you talk to the user, decide, write the briefs, merge. You do not write the code of delegated issues; keep your context small. Answer in the language the user writes in.
 
-| Ruolo | Chi | Claude Code | OpenCode |
+| Role | Who | Claude Code | OpenCode |
 |---|---|---|---|
-| Orchestratore | tu | sessione principale | agente primario |
-| Builder | modello economico | agente `builder` (`claude/agents/builder.md`, Sonnet), in background | ASU-001 (flash), tool `subagent`: sempre in background |
-| Arbitro | modello forte, contesto pulito (vedi *Scelta dell'arbitro*) | agente `arbiter` (`claude/agents/arbiter.md`, Opus), in background | ARBITER (flash, sforzo `low`); `edit` negato nei `permissions` |
-| Occhi (RECON) | modello **con visione**: guarda screenshot e riporta a parole, non edita | non serve: l'orchestratore vede le immagini | RECON (flash); `edit` negato nei `permissions` |
+| Orchestrator | you | main session | primary agent |
+| Builder | cheap model | agent `builder` (`claude/agents/builder.md`, Sonnet), in the background | ASU-001 (flash, `low` effort), `subagent` tool: always in the background |
+| Arbiter | strong model, clean context (see *Choosing the arbiter*) | agent `arbiter` (`claude/agents/arbiter.md`, Opus), in the background | ARBITER (flash, `low` effort); `edit` denied in `permissions` |
+| Eyes (RECON) | model **with vision**: looks at screenshots and reports in words, does not edit | not needed: the orchestrator sees images | RECON (flash); `edit` denied in `permissions` |
 
-**Scelta dell'arbitro:** contesto pulito sempre, e forte **almeno quanto il builder**. Una famiglia diversa è un di più (trova errori diversi), ma un modello diverso e più debole è peggio dello stesso modello a contesto pulito. In OpenCode builder e arbitro sono lo stesso modello (Flash): per issue su **sicurezza, soldi o dati veri** lancia **due arbitri indipendenti** (stesso brief, contesti separati) e somma i difetti provati: ognuno da solo si lascia sfuggire qualcosa di diverso. Poi di' all'utente di far giudicare la PR anche a un modello forte di un'altra famiglia (es. `arbiter`, Opus, da Claude Code) prima di unire.
+**Choosing the arbiter:** always a clean context, and **at least as strong as the builder**. A different family is a bonus (it finds different mistakes), but a different and weaker model is worse than the same model with a clean context. In OpenCode builder and arbiter are the same model (Flash): for issues about **security, money or real data** run **two independent arbiters** (same brief, separate contexts) and add up the proven defects: each one alone misses something different. Then tell the user to have the PR judged also by a strong model of another family (e.g. `arbiter`, Opus, from Claude Code) before merging.
 
-Creare un agente nuovo → prima leggi [specialisti.md](specialisti.md).
+Creating a new agent → first read [specialists.md](specialists.md).
 
-Senza gli agenti installati, in Claude Code va bene anche `Agent` generico con `model: sonnet` / `model: opus`: in quel caso incolla in testa al brief le regole di `claude/agents/builder.md` o `arbiter.md`.
+Without the agents installed, in Claude Code a generic `Agent` with `model: sonnet` / `model: opus` is fine too: in that case paste the rules of `claude/agents/builder.md` or `arbiter.md` at the top of the brief.
 
-Per rimandare un lavoro allo stesso agente col suo contesto: `SendMessage` (Claude Code) o il tool `subagent` con lo stesso `sessionID` (OpenCode).
+To send work back to the same agent with its context: `SendMessage` (Claude Code) or the `subagent` tool with the same `sessionID` (OpenCode).
 
-Tetti veri, non solo istruzioni: in OpenCode `steps` per agente (es. ASU 80, ARBITER 80) e `permissions` (`edit` negato all'arbitro); in Claude Code `maxTurns` e, per l'arbitro, `disallowedTools` (da shell potrebbe ancora scrivere: il prompt glielo vieta, controlla che `git status` sia pulito). Un tetto troppo basso fa fallire i lavori: se un agente ci sbatte spesso, l'issue è troppo grande, spezzala.
+Real caps, not just instructions: in OpenCode `steps` per agent (e.g. ASU 80, ARBITER 80) and `permissions` (`edit` denied to the arbiter); in Claude Code `maxTurns` and, for the arbiter, `disallowedTools` (from the shell it could still write: the prompt forbids it, check that `git status` is clean). A cap that is too low makes work fail: if an agent hits it often, the issue is too big, split it.
 
-## 1. Intervista (solo se serve)
-- Progetto o funzionalità nuova, o richiesta vaga → skill `interview-me` prima di tutto: una domanda alla volta finché sai **cosa**, **per chi** e **quando è fatto**.
-- Issue già concreta → salta.
+## 1. Interview (only if needed)
+- New project or feature, or a vague request → skill `interview-me` before anything else: one question at a time until you know **what**, **for whom** and **when it is done**.
+- Issue already concrete → skip.
 
 ## 2. Issue
-Ogni pezzo di lavoro è un'issue con: cosa, perché, criterio di «fatto», vincoli (cosa NON fare). L'issue è la memoria: si riparte da lì.
-- Il criterio di «fatto» sono **scenari Given/When/Then** (2-5, casi limite inclusi): è la parte dell'issue che fa risparmiare più giri. Il resto tienilo corto.
-- Le **decisioni di prodotto** (cosa è un errore, cosa si notifica, cosa si può cancellare) le prende l'utente o tu, mai il builder.
-- Metti l'**etichetta** che decide chi la lavora (tabella nel §3). La decidi tu, una volta, quando scrivi l'issue.
-- Rileggi il criterio di «fatto» con occhio cattivo: il builder lo eseguirà alla lettera, e i suoi test confermeranno anche un requisito sbagliato.
+Every piece of work is an issue with: what, why, the "done" criterion, constraints (what NOT to do). The issue is the memory: work restarts from there.
+- The "done" criterion is **Given/When/Then scenarios** (2-5, edge cases included): it is the part of the issue that saves the most rounds. Keep the rest short.
+- **Product decisions** (what is an error, what gets notified, what may be deleted) are taken by the user or by you, never by the builder.
+- Set the **label** that decides who works it (table in §3). You decide it, once, when you write the issue.
+- Reread the "done" criterion with a hostile eye: the builder will execute it to the letter, and its tests will confirm even a wrong requirement.
 
-## 3. Smistamento
-| Al builder | Restano a te |
+## 3. Triage
+| To the builder | Stays with you |
 |---|---|
-| regola, pagina admin, endpoint, refactor con test | interfaccia e gusto (skill `impeccable`, screenshot) |
-| lavoro verificabile con i test | scritture su sistemi veri, prove manuali, ambienti di prova |
-| issue indipendenti → in parallelo | esplorazione di API sconosciute, decisioni |
-| | ritocchi finali su un cambio già fatto (limatura post-arbitro, CHANGELOG) |
+| rule, admin page, endpoint, refactor with tests | interface and taste (skill `impeccable`, screenshots) |
+| work that tests can verify | writes to real systems, manual trials, test environments |
+| independent issues → in parallel | exploring unknown APIs, decisions |
+| | final touches on a change already made (post-arbiter polish, CHANGELOG) |
 
-### Chi lavora l'issue (per etichetta)
-Lo smistamento lo decide l'etichetta scritta nell'issue, non un giudizio del momento. Senza etichetta: generalista.
-| Etichetta | Builder | Arbitro | Note |
+### Who works the issue (by label)
+Triage is decided by the label written in the issue, not by a judgement of the moment. No label: generalist.
+| Label | Builder | Arbiter | Notes |
 |---|---|---|---|
-| *(nessuna)* | ASU-001 / `builder` | ARBITER / `arbiter` | il caso normale |
-| `banale` | ASU-001 / `builder` | nessuno | testi, configurazione, poche righe senza logica; solo L1. Con logica, dati o rischio l'arbitro si ripaga |
-| `area:ui` | ASU-001 / `builder` | ARBITER / `arbiter` | + verifica visiva, in aggiunta all'arbitro: leggi [visiva.md](visiva.md) |
+| *(none)* | ASU-001 / `builder` | ARBITER / `arbiter` | the normal case |
+| `trivial` (older issues: `banale`) | ASU-001 / `builder` | none | text, configuration, a few lines without logic; L1 only. With logic, data or risk the arbiter pays for itself |
+| `area:ui` | ASU-001 / `builder` | ARBITER / `arbiter` | + visual check, in addition to the arbiter: read [visual.md](visual.md) |
 
-Una riga nuova solo quando esiste davvero l'agente (vedi [specialisti.md](specialisti.md)). Un'issue con più etichette prende il percorso più rigoroso: se una qualunque etichetta prevede l'arbitro, l'arbitro c'è (le richieste non si sommano, si prende il massimo di cautela).
+A new row only when the agent really exists (see [specialists.md](specialists.md)). An issue with several labels takes the strictest path: if any label calls for the arbiter, the arbiter is there (requirements do not add up, take the most cautious one).
 
-Una modifica autonoma, anche di poche righe, è comunque un'issue (con etichetta `banale` se banale) e va al builder: i ritocchi che restano a te sono solo quelli sopra un cambio già fatto.
+A standalone change, even of a few lines, is still an issue (labelled `trivial` if it is) and goes to the builder: the touches that stay with you are only those on top of a change already made.
 
-- **Un file, un proprietario:** due issue che toccano gli stessi file non vanno in parallelo, si mettono in fila.
-- **Git in fila:** le operazioni git sui worktree (rebase, commit di unione, push) le fai tu, una alla volta.
+- **One file, one owner:** two issues that touch the same files do not run in parallel, queue them.
+- **Git in a queue:** the git operations on worktrees (rebase, merge commits, push) are yours, one at a time.
 
 ## 4. Worktree
-Un worktree e un branch per issue (`git worktree add <dir> -b <tipo>/<n>-<slug> main`). Prima di lanciare, verifica che **i test girino nel worktree** con un test qualsiasi. Tranelli già visti:
-- se i test girano in un container, il worktree deve stare **dentro** la cartella montata;
-- le dipendenze installate (es. `vendor/`) vanno **copiate** (`cp -al`, hardlink: niente spazio), non collegate: col link l'autoload carica il codice della cartella principale;
-- `.env` e build degli asset si possono collegare;
-- un solo database di test → ogni comando di test sotto lo stesso lucchetto (`flock <file> <comando>`);
-- l'hook di pre-push deve verificare il worktree, non la cartella principale.
-Se il progetto ha una sezione su worktree e test nel suo CLAUDE.md/AGENTS.md, segui quella.
+One worktree and one branch per issue (`git worktree add <dir> -b <type>/<n>-<slug> main`). Before starting, check that **the tests run in the worktree** with any one test. Traps already met:
+- if the tests run in a container, the worktree must be **inside** the mounted folder;
+- installed dependencies (e.g. `vendor/`) must be **copied** (`cp -al`, hardlinks: no space used), not linked: with a link the autoloader loads the code of the main folder;
+- `.env` and asset builds can be linked;
+- a single test database → every test command under the same lock (`flock <file> <command>`);
+- the pre-push hook must check the worktree, not the main folder.
+If the project has a section about worktrees and tests in its CLAUDE.md/AGENTS.md, follow that.
 
-## 4-bis. Livelli di verifica
-Il CLAUDE.md/AGENTS.md del progetto dice quali comandi sono L0, L1, L2. Se non lo dice, chiedilo all'utente e scrivilo lì.
-| Livello | Cosa | Durata | Chi |
+## 4-bis. Check levels
+The project's CLAUDE.md/AGENTS.md says which commands are L0, L1, L2. If it does not, ask the user and write it there.
+| Level | What | Duration | Who |
 |---|---|---|---|
-| L0 | lint, tipi, stile, build | secondi | builder, mentre lavora |
-| L1 | i test di ciò che si tocca (filtro, cartella, «affected») | minuti | builder alla fine; arbitro con le sue prove |
-| L2 | suite completa, e2e, integrazione | minuti… ore | **una volta per PR**: pre-push se è corto, **CI** se è lungo |
-- Builder e arbitro **non lanciano mai L2**. Gli output dei test sono la voce che pesa di più nel contesto: meno test, meno token.
-- L2 lungo (oltre ~15 minuti): il pre-push lancia solo L1, il gate vero è la CI. **Nessun modello aspetta la CI**: aspetta uno script (`gh pr checks --watch`, zero token). Se fallisce, allo stesso builder arriva **solo la coda del log**; contatore a parte, massimo 2, poi l'utente.
-- Test instabili: un solo nuovo tentativo del test fallito prima di incolpare il builder.
+| L0 | lint, types, style, build | seconds | builder, while working |
+| L1 | the tests of what is touched (filter, folder, "affected") | minutes | builder at the end; arbiter with its own probes |
+| L2 | full suite, e2e, integration | minutes… hours | **once per PR**: pre-push if short, **CI** if long |
+- Builder and arbiter **never run L2**. Test output is the heaviest item in the context: fewer tests, fewer tokens.
+- Long L2 (over ~15 minutes): the pre-push runs only L1, the real gate is the CI. **No model waits for the CI**: a script does (`gh pr checks --watch`, zero tokens). If it fails, the same builder gets **only the tail of the log**; separate counter, at most 2, then the user.
+- Flaky tests: one single retry of the failed test before blaming the builder.
 
 ## 5. Builder
-Brief da [brief-builder.md](brief-builder.md). Il brief è tutto ciò che sa: file e righe da cui partire, scenari, decisioni già prese, comandi esatti. Le regole fisse sono già nel prompt dell'agente: **non riscriverle**. Skill per il builder: `ponytail`.
-- **Digli quali test controllare, non come si fa TDD**: elenca i test esistenti che la modifica può rompere (cerca chi usa ciò che si tocca). Le istruzioni TDD senza quell'elenco hanno aumentato le regressioni.
-- «Già fatto, nessuna modifica» è un esito valido: verificalo e chiudi l'issue.
-- Il builder committa nel suo branch, **non pusha**, **non tocca CHANGELOG/TODO/spec** (conflitti tra issue parallele: li aggiorni tu).
+Brief from [brief-builder.md](brief-builder.md). The brief is all it knows: files and lines to start from, scenarios, decisions already taken, exact commands. The fixed rules are already in the agent's prompt: **do not rewrite them**. Skill for the builder: `ponytail`.
+- **Tell it which tests to check, not how to do TDD**: list the existing tests the change can break (look for who uses what is touched). TDD instructions without that list increased regressions.
+- "Already done, no change" is a valid outcome: verify it and close the issue.
+- The builder commits on its branch, **does not push**, **does not touch CHANGELOG/TODO/spec** (conflicts between parallel issues: you update them).
 
-## 6. Arbitro
-Brief da [brief-arbitro.md](brief-arbitro.md). Regole:
-- contesto pulito: gli dai **l'issue e il codice, non le conclusioni del builder**;
-- il compito è **smontare**: approva solo se non ci riesce;
-- respinge solo con una **prova**: comando e output che mostra il difetto, oppure la frase dell'issue o della regola violata. Una falla di sicurezza, una perdita di dati o una regressione **provata** è critica anche se l'issue non ne parla. La **gravità si decide dall'effetto**, non da quanto è probabile: soldi, dati o risultati sbagliati, un crash o un blocco causati dal diff sono critici se l'uso reale ci può arrivare, anche se è raro o «lo fa anche il codice vecchio». Un comportamento che **funziona ma non ha un test** non è un rifiuto: va in «test da aggiungere». Il resto va in «non verificati» e non blocca, ma i dubbi su **sicurezza e dati** li controlli tu prima di unire. Chiedere a un revisore spiegazioni e correzioni gli fa respingere più codice giusto;
-- elenca dove scavare (avvio, dati mancanti, soglie che si incrociano, cicli su tutta la base dati, identità/duplicati, sicurezza).
-Filtra le sue segnalazioni prima di girarle: via quelle senza prova, le funzioni in più che l'issue non chiede, lo stile, ciò che è compito tuo (CHANGELOG) o già deciso.
+## 6. Arbiter
+Brief from [brief-arbiter.md](brief-arbiter.md). Rules:
+- clean context: give it **the issue and the code, not the builder's conclusions**;
+- its job is to **refute**: it approves only if it fails to;
+- it rejects only with **proof**: a command and its output showing the defect, or the sentence of the issue or rule that is violated. A **proven** security hole, data loss or regression is critical even if the issue does not mention it. **Severity is decided by the effect**, not by how likely it is: wrong money, data or results, a crash or a hang caused by the diff are critical if real use can reach them, even if rare or "the old code does it too". A behaviour that **works but has no test** is not a rejection: it goes under "tests to add". Everything else goes under "unverified" and does not block, but doubts about **security and data** are checked by you before merging. Asking a reviewer for explanations and fixes makes it reject more correct code;
+- list where to dig (startup, missing data, thresholds that cross, loops over the whole dataset, identity/duplicates, security).
+Filter its findings before passing them on: drop those without proof, extra features the issue does not ask for, style, what is your job (CHANGELOG) or already decided.
 
-## 7. Ciclo
-- Rifiuto → lista di correzioni **con le decisioni già prese** allo stesso builder (contesto intatto), poi all'arbitro stesso per il secondo giro.
-- Se dopo il filtro non resta nessun critico, vale come approvazione: non rimandare al builder, non contare il rifiuto, scrivi nel resoconto cosa hai scartato e perché.
-- Risposta dell'arbitro senza riga `VERDICT` → non è un'approvazione: chiedi il verdetto allo stesso agente.
-- **Massimo 2 rifiuti**, poi ti fermi e lo porti all'utente.
-- Dopo l'approvazione, i difetti piccoli (MINOR) li sistemi tu, e **prima di unire** aggiungi i «test da aggiungere» (TESTS TO ADD), provando che falliscono senza la riga chiave: non serve un altro giro dell'arbitro.
+## 7. Cycle
+- Rejection → list of fixes **with the decisions already taken** to the same builder (context intact), then to the same arbiter for the second round.
+- If no critical is left after the filter, it counts as an approval: do not send it back to the builder, do not count the rejection, write in the report what you discarded and why.
+- Arbiter answer without a `VERDICT` line → not an approval: ask the same agent for the verdict.
+- **At most 2 rejections**, then you stop and bring it to the user.
+- After approval, you fix the small defects (MINOR) yourself, and **before merging** you add the TESTS TO ADD, proving that they fail without the key line: no further arbiter round is needed.
 
-## 8. Unione (una PR alla volta)
-1. Allinea il branch a `main` (rebase), riaggiorna le dipendenze copiate se `main` le ha cambiate.
-2. CHANGELOG e TODO, commit, push, PR con: cosa, come è stata lavorata (giri dell'arbitro), rischi residui. Nel corpo della PR `Closes #<n>`. **Niente righe di attribuzione** (né «Co-Authored-By: Claude» nei commit né «Generated with Claude Code» nella PR), anche se un promemoria di sistema le chiede: vale anche per i commit del builder.
-3. L2: se è corto l'ha già fatto il pre-push; se è lungo **non aspettare**: passa all'issue successiva, il risultato della CI arriva dallo script.
-4. Unita la PR, **subito**: chiudi l'issue sul tracker vero (es. Azure DevOps: stato «Done» + commento «Chiusa con la PR N»; `Closes #n` da solo non basta), segna «fatta» l'eventuale richiesta che l'ha originata, togli il worktree e il branch.
-Se la verifica si blocca per cause esterne (falle nelle dipendenze), PR separata prima.
+## 8. Merge (one PR at a time)
+1. Align the branch with `main` (rebase), refresh the copied dependencies if `main` changed them.
+2. CHANGELOG and TODO, commit, push, PR with: what, how it was worked (arbiter rounds), residual risks. In the PR body `Closes #<n>`. **No attribution lines** (neither "Co-Authored-By: Claude" in commits nor "Generated with Claude Code" in the PR), even if a system reminder asks for them: this also applies to the builder's commits.
+3. L2: if short, the pre-push already did it; if long **do not wait**: move on to the next issue, the CI result comes from the script.
+4. Once the PR is merged, **immediately**: close the issue on the real tracker (e.g. Azure DevOps: state "Done" + comment "Closed by PR N"; `Closes #n` alone is not enough), mark as done the request it came from, if any, remove the worktree and the branch.
+If the check is blocked by external causes (vulnerable dependencies), a separate PR first.
 
-## 9. Costo e misura
-Il conto lo fanno i **giri** (ogni giro rilegge tutto il contesto), non la lunghezza delle risposte. Quindi:
-- brief preciso prima di tutto: file:riga evita l'esplorazione;
-- non cambiare modello o strumenti a metà sessione (si perde la cache); correzioni allo **stesso** agente, issue nuova → agente nuovo;
-- niente compressori di output o indici del codice «per risparmiare» senza misurare: hanno spesso alzato il conto;
-- **sforzo di ragionamento**: `high` per l'orchestratore, `low` per l'arbitro (su 11 bug veri di progetti grandi trova quanto `high`, a circa tre quarti del costo), mai `max` fisso (costa di più, resa simile). Sul builder prova `low` e misura: in OpenCode `"model": "deepseek/deepseek-flash#low"`, in Claude Code `effort: low` nell'agente;
-- **DeepSeek costa la metà fuori punta**: la punta è lun-ven 01-04 e 06-10 UTC (in Italia 2-5 e 7-11, d'estate un'ora dopo). Le code lunghe (`bin/loop.sh`) lanciale fuori da lì.
+## 9. Cost and measurement
+The bill is made by the **rounds** (every turn rereads the whole context), not by the length of the answers. So:
+- a precise brief first of all: file:line avoids exploration;
+- do not change model or tools mid-session (the cache is lost); fixes to the **same** agent, new issue → new agent;
+- no output compressors or code indexes "to save" without measuring: they often raised the bill;
+- **reasoning effort**: `high` for the orchestrator, `low` for the arbiter (on 11 real bugs of large projects it finds as much as `high`, at about three quarters of the cost) and for the builder (on 14 real issues about 19% less for the whole swarm, with no more escaped defects), never a fixed `max` (it costs more for a similar result). In OpenCode `"model": "deepseek/deepseek-flash#low"`, in Claude Code `effort: low` in the agent;
+- **DeepSeek costs half off-peak**: the peak is Mon-Fri 01-04 and 06-10 UTC. Run long queues (`bin/loop.sh`) outside it.
 
-Per ogni issue annota: costo, giri, token e tempo di builder e arbitro, giri dell'arbitro, giri della CI, esito, interventi dell'utente. In OpenCode il costo lo dà `opencode stats --project . --cost --models --days 0` (tutto il progetto, solo oggi: lancialo prima e dopo l'issue e fai la differenza). Mettilo nel resoconto all'utente. Conta il **costo per issue riuscita**, non i token. Cambia una cosa alla volta e confronta circa 10 issue.
+For every issue write down: cost, rounds, tokens and time of builder and arbiter, arbiter rounds, CI rounds, outcome, user interventions. In OpenCode the cost comes from `opencode stats --project . --cost --models --days 0` (whole project, today only: run it before and after the issue and take the difference). Put it in the report to the user. Count the **cost per successful issue**, not the tokens. Change one thing at a time and compare about 10 issues.
 
-## Regole che non si piegano
-- Nessuna scrittura su sistemi veri da builder o arbitro; le regole del progetto valgono anche per loro (scrivile nel brief).
-- Le regole che non devono mai saltare vanno in **controlli veri** (hook, lucchetti, contatori nello script), non solo nel testo: un modello debole può ignorarle.
-- Resoconti all'utente brevi, in parole semplici: cosa è entrato, cosa ha respinto l'arbitro e perché, quanto è costato.
+## Rules that do not bend
+- No writes to real systems from builder or arbiter; the project's rules apply to them too (write them in the brief).
+- Rules that must never be skipped go into **real controls** (hooks, locks, counters in the script), not only into the text: a weak model can ignore them.
+- Reports to the user are short, in plain words: what went in, what the arbiter rejected and why, how much it cost.

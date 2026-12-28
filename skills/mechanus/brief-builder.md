@@ -1,36 +1,36 @@
-# Modello di brief per il builder
+# Brief template for the builder
 
-Compila le parti tra `<>`. Scrivilo nella lingua che il modello rende meglio (l'inglese costa meno token); le stringhe dell'interfaccia restano nella lingua del progetto.
+Fill in the parts between `<>`. Write it in the language the model handles best (English costs fewer tokens); interface strings stay in the project's language.
 
-Le regole fisse (dove si edita, niente push, niente L2, sprechi, resoconto) sono nel prompt dell'agente: qui va solo ciò che cambia. Con un agente generico incolla prima le regole di `claude/agents/builder.md` (nel repo mechanus, da cui viene questa skill). Se non trovi il file, fermati: senza quelle regole il brief non parte.
+The fixed rules (where to edit, no push, no L2, waste, report) are in the agent's prompt: only what changes goes here. With a generic agent, first paste the rules of `claude/agents/builder.md` (in the mechanus repo, where this skill comes from). If you cannot find the file, stop: without those rules the brief does not go out.
 
 ```
-Worktree: <percorso assoluto>, branch <branch>. Commit: <lingua e formato>.
-L0: <comando>. L1: <comando esatto, con lucchetto e cartella>. L2, never run: <comando suite completa>.
-Real systems you must not touch: <quali>.
+Worktree: <absolute path>, branch <branch>. Commit: <language and format>.
+L0: <command>. L1: <exact command, with lock and folder>. L2, never run: <full suite command>.
+Real systems you must not touch: <which>.
 
-## Issue #<n> — <titolo>
-<testo dell'issue>
+## Issue #<n> — <title>
+<issue text>
 
 ## Done when
-<scenari Given/When/Then, casi limite e "must NOT happen" inclusi>
+<Given/When/Then scenarios, edge cases and "must NOT happen" included>
 
 ## Decisions already taken (do not re-decide)
-<classi/nomi, chiavi, limiti di validazione, rotte, cosa succede nei casi limite>
+<classes/names, keys, validation limits, routes, what happens in the edge cases>
 
 ## Start here
-<file:riga da cui partire, codice esistente da riusare, punti di chiamata da cambiare>
+<file:line to start from, existing code to reuse, call sites to change>
 
 ## Tests at risk
-<test esistenti che la modifica può rompere: percorsi esatti>
+<existing tests the change can break: exact paths>
 ```
 
-Per un rifiuto, al builder stesso:
+For a rejection, to the same builder:
 
 ```
 ARBITER rejected #<n> (round <k> of max 2). Fix in the same worktree/branch, new commit, same test rules.
-<se main è cambiato: rebase + riaggiorna le dipendenze copiate>
-1. CRITICAL — <problema, prova: comando e output>. Fix (decided): <soluzione>. Test: <caso>.
+<if main changed: rebase + refresh the copied dependencies>
+1. CRITICAL — <problem, proof: command and output>. Fix (decided): <solution>. Test: <case>.
 ...
 Report: commit, tests.
 ```
