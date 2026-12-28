@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$PWD
-unset XDG_CONFIG_HOME CLAUDE_CONFIG_DIR
+unset XDG_CONFIG_HOME XDG_DATA_HOME CLAUDE_CONFIG_DIR
+export DEEPSEEK_API_KEY=test
 fail() { echo "FAIL: $1" >&2; exit 1; }
 new_home() { HOME="$(mktemp -d)/a home"; mkdir "$HOME"; export HOME; oc=$HOME/.config/opencode; cl=$HOME/.claude; }
 state() { (cd "$HOME" && find . -type f -exec cksum {} + && find . -type l -exec ls -l {} +) 2>/dev/null | sort; }
@@ -42,6 +43,38 @@ for _ in 1 2; do
 done
 quiet ./install.sh remove opencode
 [ "$(ls "$oc/agents")" = "ASU-001.md" ] || fail "remove: the edited agent must stay, the others must go"
+
+# OpenCode: which model
+models() { grep -h '^model:' "$oc"/agents/*.md | sort | uniq -c | tr -s ' ' | tr '\n' ';'; }
+free=' 4 model: opencode/deepseek-v4.1-flash-free;'
+new_home; quiet ./install.sh opencode; ours=$(models)
+new_home; DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; [ "$(models)" = "$free" ] || fail "no key, no terminal: not the free model"
+DEEPSEEK_API_KEY="" ./install.sh opencode < /dev/null | grep -qx "Nothing to change." || fail "free model: second run"
+quiet ./install.sh opencode; [ "$(models)" = "$ours" ] || fail "the key arrived later, the agents stay on the free model"
+quiet ./install.sh model free; quiet ./install.sh opencode; [ "$(models)" = "$free" ] || fail "a chosen free model was replaced"
+echo "MY RULE" >> "$oc/agents/ASU-001.md"; quiet ./install.sh model some/other
+[ "$(models)" = ' 4 model: some/other;' ] || fail "model provider/model"
+grep -qx 'MY RULE' "$oc/agents/ASU-001.md" || fail "model: edited agent overwritten"
+quiet ./install.sh model deepseek; [ "$(models)" = "$ours" ] || fail "model deepseek"
+if quiet ./install.sh model nonsense; then fail "wrong model accepted"; fi
+new_home; DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; edit 's|^model: .*|model: qwen/mine|' "$oc/agents/ARBITER.md"
+quiet ./install.sh opencode; grep -qx 'model: qwen/mine' "$oc/agents/ARBITER.md" || fail "the key arrived and replaced a model written by hand"
+grep -q '^model: deepseek/' "$oc/agents/ASU-001.md" || fail "the key arrived, the others did not move"
+new_home; quiet ./install.sh opencode; rm "$oc/agents/MONOLITH-00.md"; edit '/^model: /d' "$oc/agents/RECON.md"
+quiet ./install.sh model free || fail "model: an agent was deleted"
+[ "$(models)" = ' 3 model: opencode/deepseek-v4.1-flash-free;' ] || fail "model: an agent without its model line"
+[ "$(head -5 "$oc/agents/RECON.md" | grep -c '^model:')" = 1 ] || fail "model: line in the wrong place"
+quiet ./install.sh remove opencode; [ ! -d "$oc/mechanus" ] || fail "remove after model"
+new_home; mkdir -p "$HOME/.local/share/opencode"; echo '{"deepseek":{"type":"api"}}' > "$HOME/.local/share/opencode/auth.json"
+DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; [ "$(models)" = "$ours" ] || fail "key saved in OpenCode not seen"
+if command -v script >/dev/null; then
+  new_home; printf '2\n' | DEEPSEEK_API_KEY="" script -qec "./install.sh opencode" /dev/null > "$HOME/out"
+  grep -q '1, 2 or 3' "$HOME/out" || fail "with a terminal it must ask"
+  [ "$(models)" = "$free" ] || fail "answer 2"
+  new_home; before=$(state)
+  printf '3\ngpt\n' | DEEPSEEK_API_KEY="" script -qec "./install.sh opencode" /dev/null > /dev/null || true
+  [ "$before" = "$(state)" ] || fail "wrong model name: something was installed"
+fi
 
 # OpenCode: interrupted at the second agent
 new_home; mkdir -p "$oc/agents" "$oc/mechanus"; cp agents/ARBITER.md "$oc/mechanus/"; cp agents/ARBITER.md "$oc/agents/"; cp agents/ASU-001.md "$oc/mechanus/"
