@@ -4,3 +4,10 @@
 .secrets/
 *.enc
 proxmox-jobs.sqlite3*
+
+# OpenTofu: the state can hold secrets, terraform.tfvars describes your network
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+.terraform.lock.hcl
