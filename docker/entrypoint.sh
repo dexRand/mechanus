@@ -1,27 +1,21 @@
 #!/usr/bin/env bash
+# At every start: put the keys and the password in place, then open the web UI.
 set -euo pipefail
 
-# Inject every *_API_KEY env var into the global provider config as a direct key.
-# (OpenCode 2 does not resolve {env:...} for the actual API call, so we bake the
-#  real value here. Global config + project config are deep-merged by opencode.)
+if ! ansible-playbook -i localhost, -c local /mechanus/ansible/playbook.yml \
+  -e mechanus_dir=/mechanus -e mechanus_service=false --tags config,agents,password > /tmp/setup.log 2>&1; then
+  cat /tmp/setup.log >&2
+  exit 1
+fi
 
-CONFIG_DIR="${OPENCODE_GLOBAL_CONFIG:-/root/.config/opencode}"
-mkdir -p "$CONFIG_DIR"
+set -a
+. /etc/mechanus/web.env
+set +a
 
-# Start from the MECHANUS defaults (the agents are already in the global folder).
-providers="$(cat /mechanus/opencode.json)"
-for varname in $(compgen -e); do
-  case "$varname" in
-    *_API_KEY) ;;
-    *) continue ;;
-  esac
-  key="${!varname:-}"
-  [ -n "$key" ] || continue
-  provider="$(printf '%s' "${varname%_API_KEY}" | tr '[:upper:]' '[:lower:]')"
-  providers="$(jq -n --arg p "$provider" --arg k "$key" --argjson prev "$providers" \
-    '$prev * {provider: {($p): {options: {apiKey: $k}}}}')"
-done
-
-printf '%s\n' "$providers" > "$CONFIG_DIR/opencode.json"
-
-exec "$@"
+echo
+echo "MECHANUS is ready:  http://localhost:${PORT:-4096}"
+echo "User:               $OPENCODE_SERVER_USERNAME"
+echo "Password:           $OPENCODE_SERVER_PASSWORD"
+grep -h '^model:' /root/.config/opencode/agents/MONOLITH-00.md | sed 's/^model: */Model:              /'
+echo
+exec opencode serve --hostname 0.0.0.0 --port 4096

@@ -1,15 +1,23 @@
+# MECHANUS on your own computer:
+#
+#   WORKSPACE=~/my-project docker compose up
+#
+# A key is optional: without one the agents use a free model. See .env.example.
 services:
   mechanus:
     build: .
     ports:
-      - "${PORT:-4096}:4096"
-    env_file:
-      - .env
+      - "127.0.0.1:${PORT:-4096}:4096"       # only this computer can open it
+    environment:
+      PORT: ${PORT:-4096}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
     volumes:
-      - mechanus-state:/root/.local/share/opencode
-      - ${WORKSPACE_PATH:-./workspace}:/workspace
-    working_dir: /mechanus
-    restart: unless-stopped
+      - ${WORKSPACE:-./workspace}:/workspace  # your project, or the folder with your projects
+      - sessions:/root/.local/share/opencode
+      - settings:/root/.config/opencode
+      - password:/etc/mechanus
 
 volumes:
-  mechanus-state:
+  sessions:
+  settings:
+  password:

@@ -12,4 +12,4 @@
   register: restarted
   # With --tags config the service may not be there yet.
   failed_when: restarted is failed and 'Could not find' not in restarted.msg | default('')
-  when: not ansible_check_mode
+  when: mechanus_service | bool and not ansible_check_mode
