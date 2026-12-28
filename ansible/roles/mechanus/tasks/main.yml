@@ -164,16 +164,16 @@
   when: agents is changed and agents.stdout_lines | default([]) | length > 1
   tags: agents
 
-# --- The web UI, as a service ---
+# --- Password of the web UI ---
 
-- name: Service | Folder for the password
+- name: Password | Folder for the password
   ansible.builtin.file:
     path: /etc/mechanus
     state: directory
     mode: "0700"
-  tags: service
+  tags: password
 
-- name: Service | Write the password
+- name: Password | Write the password
   ansible.builtin.copy:
     content: |
       OPENCODE_SERVER_USERNAME=opencode
@@ -182,7 +182,9 @@
     mode: "0600"
   no_log: true
   notify: Restart opencode-web
-  tags: service
+  tags: password
+
+# --- The web UI, as a service ---
 
 - name: Service | Keep the variables you had added to the old service
   ansible.builtin.copy:

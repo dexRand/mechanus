@@ -12,6 +12,8 @@ mechanus_port: ""                      # empty: the current one, or 4096
 mechanus_address: ""                   # empty: the current one, or 0.0.0.0 (the whole network); 127.0.0.1: only the machine
 mechanus_password: ""                  # empty: the current one, or a new random one
 
+mechanus_service: true                 # false in a container: no systemd there
+
 mechanus_dns: ""                       # e.g. "192.168.1.1 1.1.1.1": writes and locks /etc/resolv.conf
 
 mechanus_repo: https://github.com/dexRand/mechanus.git
