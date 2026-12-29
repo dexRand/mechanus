@@ -48,7 +48,8 @@ for file in opencode_agents:
     check_header(file, {"description": r"\S", "mode": "(primary|subagent)$", "model": r"[\w.-]+/[\w./-]+(#\w+)?$"})
 for file in files:
     if file.startswith("claude/agents/") or file.endswith("/SKILL.md"):
-        check_header(file, {"name": Path(file).stem if "agents" in file else Path(file).parent.name, "description": r"\S"})
+        name = Path(file).stem if "agents" in file else Path(file).parent.name
+        check_header(file, {"name": f"{name}$", "description": r"\S"})
 
 default = json.loads(Path("opencode.json").read_text(encoding="utf-8"))["default_agent"]
 if f"agents/{default}.md" not in opencode_agents:

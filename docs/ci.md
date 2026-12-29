@@ -22,7 +22,7 @@ Before you push: `bash tests/quick.sh` (a few seconds, needs [uv](https://docs.a
 | `machine` | sets up a real Ubuntu 24.04 twice, then changes the port | the role or the installer changed |
 | `tofu` | the OpenTofu files are valid | `tofu/` changed |
 | `macos` | the installer on a Mac | the installer, the agents or the skill changed |
-| `ci` | green if all the needed ones are: the only one to require | always |
+| `ci` | green if all the needed ones are, except `macos` that can wait long for a free Mac: the only one to require | always |
 
 It should go red only for a defect: versions are fixed, downloads are tried again, tests are not.
 To move to newer tools, change the date in `UV_EXCLUDE_NEWER` and the versions next to the commands,

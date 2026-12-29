@@ -22,6 +22,10 @@ permissions:
 env:
   UV_EXCLUDE_NEWER: "2026-12-28T00:00:00Z"
 
+defaults:
+  run:
+    shell: bash # with pipefail: an error before a pipe is not lost
+
 jobs:
   quick:
     runs-on: ubuntu-24.04
@@ -81,8 +85,9 @@ jobs:
       - run: /bin/bash tests/install.sh # the old bash 3.2 that every Mac has
 
   # The only one to require before a merge: a job that was not needed counts as passed.
+  # Not macos: GitHub can take long to find a free Mac. If it fails, you see it next to this one.
   ci:
-    needs: [quick, docker, machine, tofu, macos]
+    needs: [quick, docker, machine, tofu]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
