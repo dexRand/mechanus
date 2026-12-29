@@ -9,6 +9,7 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 new_home() { HOME="$(mktemp -d)/a home"; mkdir "$HOME"; export HOME; oc=$HOME/.config/opencode; cl=$HOME/.claude; }
 state() { (cd "$HOME" && find . -type f -exec cksum {} + && find . -type l -exec ls -l {} +) 2>/dev/null | sort; }
 quiet() { "$@" >/dev/null 2>&1; }
+changes_nothing() { local out; out=$("$@") && grep -qx "Nothing to change." <<< "$out"; }
 refused() {   # the install stops and changes nothing
   local before; before=$(state)
   if quiet ./install.sh "$1"; then fail "$2: not refused"; fi
@@ -23,7 +24,7 @@ quiet ./install.sh opencode
 for a in MONOLITH-00 ASU-001 ARBITER RECON; do cmp -s "agents/$a.md" "$oc/agents/$a.md" || fail "$a missing"; done
 [ -f "$oc/skills/mechanus/SKILL.md" ] || fail "skill missing"
 if grep -rq '/workspace/mechanus' "$oc"; then fail "fixed path left"; fi
-after=$(state); out=$(./install.sh opencode) && grep -qx "Nothing to change." <<< "$out" || fail "second run says it changed something"; [ "$after" = "$(state)" ] || fail "second run changed something"
+after=$(state); changes_nothing ./install.sh opencode || fail "second run says it changed something"; [ "$after" = "$(state)" ] || fail "second run changed something"
 quiet ./install.sh remove opencode; [ "$before" = "$(state)" ] || fail "remove left or took something"
 
 # OpenCode: a newer version arrives (simulated: the installed ones are older)
@@ -49,7 +50,7 @@ models() { grep -h '^model:' "$oc"/agents/*.md | sort | uniq -c | tr -s ' ' | tr
 free=' 4 model: opencode/deepseek-v4.1-flash-free;'
 new_home; quiet ./install.sh opencode; ours=$(models)
 new_home; DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; [ "$(models)" = "$free" ] || fail "no key, no terminal: not the free model"
-out=$(DEEPSEEK_API_KEY="" ./install.sh opencode < /dev/null) && grep -qx "Nothing to change." <<< "$out" || fail "free model: second run"
+DEEPSEEK_API_KEY="" changes_nothing ./install.sh opencode < /dev/null || fail "free model: second run"
 quiet ./install.sh opencode; [ "$(models)" = "$ours" ] || fail "the key arrived later, the agents stay on the free model"
 quiet ./install.sh model free; quiet ./install.sh opencode; [ "$(models)" = "$free" ] || fail "a chosen free model was replaced"
 echo "MY RULE" >> "$oc/agents/ASU-001.md"; quiet ./install.sh model some/other
