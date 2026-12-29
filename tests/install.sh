@@ -67,12 +67,15 @@ quiet ./install.sh model free || fail "model: an agent was deleted"
 quiet ./install.sh remove opencode; [ ! -d "$oc/mechanus" ] || fail "remove after model"
 new_home; mkdir -p "$HOME/.local/share/opencode"; echo '{"deepseek":{"type":"api"}}' > "$HOME/.local/share/opencode/auth.json"
 DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; [ "$(models)" = "$ours" ] || fail "key saved in OpenCode not seen"
+with_terminal() {      # "script" has other options on a Mac
+  if [ "$(uname)" = Darwin ]; then script -q /dev/null "$@"; else script -qec "$*" /dev/null; fi
+}
 if command -v script >/dev/null; then
-  new_home; printf '2\n' | DEEPSEEK_API_KEY="" script -qec "./install.sh opencode" /dev/null > "$HOME/out"
+  new_home; printf '2\n' | DEEPSEEK_API_KEY="" with_terminal ./install.sh opencode > "$HOME/out"
   grep -q '1, 2 or 3' "$HOME/out" || fail "with a terminal it must ask"
   [ "$(models)" = "$free" ] || fail "answer 2"
   new_home; before=$(state)
-  printf '3\ngpt\n' | DEEPSEEK_API_KEY="" script -qec "./install.sh opencode" /dev/null > /dev/null || true
+  printf '3\ngpt\n' | DEEPSEEK_API_KEY="" with_terminal ./install.sh opencode > /dev/null || true
   [ "$before" = "$(state)" ] || fail "wrong model name: something was installed"
 fi
 
