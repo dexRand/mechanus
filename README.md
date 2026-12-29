@@ -159,6 +159,8 @@ What we measured in December 2026, on real issues of one project, with DeepSeek 
   a strong model of another family, or a person, look at the PR before you merge.
 - Free models: 2 issues out of 5 finished, as good as with DeepSeek, then the usage limit.
 - Not tried: the Proxmox part on a real Proxmox.
+- Mac: the installer passed only part of its tests there. If you have one,
+  [help is welcome](https://github.com/dexRand/mechanus/issues/55).
 
 ## Layout
 
@@ -169,6 +171,7 @@ What we measured in December 2026, on real issues of one project, with DeepSeek 
 | `agents/`, `claude/agents/` | the agents, for OpenCode and for Claude Code |
 | `ansible/` | sets up a machine; Docker uses the same steps |
 | `tofu/` | creates the machine on Proxmox |
+| `tests/` | what the [CI](docs/ci.md) runs; `bash tests/quick.sh` before you push |
 | `docker/`, `docker-compose.yml` | the container |
 | `bin/` | `loop.sh` (a list of issues, then the CI), `issue.sh`, `screenshot.sh`, `new-lxc.sh` |
 | `AGENTS.md`, `templates/` | index of your projects, CI template |

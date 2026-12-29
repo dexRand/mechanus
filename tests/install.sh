@@ -9,6 +9,7 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 new_home() { HOME="$(mktemp -d)/a home"; mkdir "$HOME"; export HOME; oc=$HOME/.config/opencode; cl=$HOME/.claude; }
 state() { (cd "$HOME" && find . -type f -exec cksum {} + && find . -type l -exec ls -l {} +) 2>/dev/null | sort; }
 quiet() { "$@" >/dev/null 2>&1; }
+changes_nothing() { local out; out=$("$@") && grep -qx "Nothing to change." <<< "$out"; }
 refused() {   # the install stops and changes nothing
   local before; before=$(state)
   if quiet ./install.sh "$1"; then fail "$2: not refused"; fi
@@ -23,7 +24,7 @@ quiet ./install.sh opencode
 for a in MONOLITH-00 ASU-001 ARBITER RECON; do cmp -s "agents/$a.md" "$oc/agents/$a.md" || fail "$a missing"; done
 [ -f "$oc/skills/mechanus/SKILL.md" ] || fail "skill missing"
 if grep -rq '/workspace/mechanus' "$oc"; then fail "fixed path left"; fi
-after=$(state); ./install.sh opencode | grep -qx "Nothing to change." || fail "second run says it changed something"; [ "$after" = "$(state)" ] || fail "second run changed something"
+after=$(state); changes_nothing ./install.sh opencode || fail "second run says it changed something"; [ "$after" = "$(state)" ] || fail "second run changed something"
 quiet ./install.sh remove opencode; [ "$before" = "$(state)" ] || fail "remove left or took something"
 
 # OpenCode: a newer version arrives (simulated: the installed ones are older)
@@ -49,7 +50,7 @@ models() { grep -h '^model:' "$oc"/agents/*.md | sort | uniq -c | tr -s ' ' | tr
 free=' 4 model: opencode/deepseek-v4.1-flash-free;'
 new_home; quiet ./install.sh opencode; ours=$(models)
 new_home; DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; [ "$(models)" = "$free" ] || fail "no key, no terminal: not the free model"
-DEEPSEEK_API_KEY="" ./install.sh opencode < /dev/null | grep -qx "Nothing to change." || fail "free model: second run"
+DEEPSEEK_API_KEY="" changes_nothing ./install.sh opencode < /dev/null || fail "free model: second run"
 quiet ./install.sh opencode; [ "$(models)" = "$ours" ] || fail "the key arrived later, the agents stay on the free model"
 quiet ./install.sh model free; quiet ./install.sh opencode; [ "$(models)" = "$free" ] || fail "a chosen free model was replaced"
 echo "MY RULE" >> "$oc/agents/ASU-001.md"; quiet ./install.sh model some/other
@@ -67,12 +68,15 @@ quiet ./install.sh model free || fail "model: an agent was deleted"
 quiet ./install.sh remove opencode; [ ! -d "$oc/mechanus" ] || fail "remove after model"
 new_home; mkdir -p "$HOME/.local/share/opencode"; echo '{"deepseek":{"type":"api"}}' > "$HOME/.local/share/opencode/auth.json"
 DEEPSEEK_API_KEY="" quiet ./install.sh opencode < /dev/null; [ "$(models)" = "$ours" ] || fail "key saved in OpenCode not seen"
+with_terminal() {      # "script" has other options on a Mac
+  if [ "$(uname)" = Darwin ]; then script -q /dev/null "$@"; else script -qec "$*" /dev/null; fi
+}
 if command -v script >/dev/null; then
-  new_home; printf '2\n' | DEEPSEEK_API_KEY="" script -qec "./install.sh opencode" /dev/null > "$HOME/out"
+  new_home; printf '2\n' | DEEPSEEK_API_KEY="" with_terminal ./install.sh opencode > "$HOME/out"
   grep -q '1, 2 or 3' "$HOME/out" || fail "with a terminal it must ask"
   [ "$(models)" = "$free" ] || fail "answer 2"
   new_home; before=$(state)
-  printf '3\ngpt\n' | DEEPSEEK_API_KEY="" script -qec "./install.sh opencode" /dev/null > /dev/null || true
+  printf '3\ngpt\n' | DEEPSEEK_API_KEY="" with_terminal ./install.sh opencode > /dev/null || true
   [ "$before" = "$(state)" ] || fail "wrong model name: something was installed"
 fi
 
@@ -101,5 +105,5 @@ ln -s "$HOME/dotfiles/claude/agents/builder.md" "$cl/agents/builder.md"; refused
 quiet ./install.sh remove claude; [ -L "$cl/agents/builder.md" ] || fail "claude: remove took a link of the user"
 
 if quiet ./install.sh boh; then fail "unknown word accepted"; fi
-./install.sh --help | grep -q 'remove claude' || fail "help"
+grep -q 'remove claude' <<< "$(./install.sh --help)" || fail "help"
 echo "install.sh: all tests passed"
