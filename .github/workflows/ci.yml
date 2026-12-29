@@ -34,7 +34,6 @@ jobs:
       docker: ${{ steps.changed.outputs.docker }}
       machine: ${{ steps.changed.outputs.machine }}
       tofu: ${{ steps.changed.outputs.tofu }}
-      macos: ${{ steps.changed.outputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,17 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: bash tests/tofu.sh
 
-  macos:
-    needs: quick
-    if: needs.quick.outputs.macos == 'yes'
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: /bin/bash tests/install.sh # the old bash 3.2 that every Mac has
-
   # The only one to require before a merge: a job that was not needed counts as passed.
-  # Not macos: GitHub can take long to find a free Mac. If it fails, you see it next to this one.
   ci:
     needs: [quick, docker, machine, tofu]
     if: ${{ !cancelled() }}

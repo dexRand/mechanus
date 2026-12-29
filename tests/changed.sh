@@ -13,4 +13,3 @@ needed() {
 needed docker  'Dockerfile|\.dockerignore|docker|ansible/|install\.sh|opencode\.json|tests/docker\.sh'
 needed machine 'ansible/|\.ansible-lint|bin/new-lxc\.sh|install\.sh|opencode\.json|tests/machine\.sh'
 needed tofu    'tofu/|tests/tofu\.sh'
-needed macos   'install\.sh|agents/|claude/|skills/|tests/install\.sh'

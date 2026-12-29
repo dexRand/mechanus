@@ -159,6 +159,8 @@ What we measured in December 2026, on real issues of one project, with DeepSeek 
   a strong model of another family, or a person, look at the PR before you merge.
 - Free models: 2 issues out of 5 finished, as good as with DeepSeek, then the usage limit.
 - Not tried: the Proxmox part on a real Proxmox.
+- Mac: the installer passed only part of its tests there. If you have one,
+  [help is welcome](https://github.com/dexRand/mechanus/issues/55).
 
 ## Layout
 

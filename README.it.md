@@ -117,6 +117,8 @@ Quello che abbiamo misurato a dicembre 2026, su issue vere di un solo progetto, 
   la PR a un modello forte di un'altra famiglia, o a una persona, prima di unire.
 - Modelli gratuiti: 2 issue finite su 5, buone come con DeepSeek, poi il limite d'uso.
 - Non provata: la parte Proxmox su un Proxmox vero.
+- Mac: lì l'installazione ha passato solo una parte dei test. Se ne hai uno,
+  [una mano è benvenuta](https://github.com/dexRand/mechanus/issues/55).
 
 ## Cosa c'è nel repo
 
