@@ -169,6 +169,7 @@ What we measured in December 2026, on real issues of one project, with DeepSeek 
 | `agents/`, `claude/agents/` | the agents, for OpenCode and for Claude Code |
 | `ansible/` | sets up a machine; Docker uses the same steps |
 | `tofu/` | creates the machine on Proxmox |
+| `tests/` | what the [CI](docs/ci.md) runs; `bash tests/quick.sh` before you push |
 | `docker/`, `docker-compose.yml` | the container |
 | `bin/` | `loop.sh` (a list of issues, then the CI), `issue.sh`, `screenshot.sh`, `new-lxc.sh` |
 | `AGENTS.md`, `templates/` | index of your projects, CI template |

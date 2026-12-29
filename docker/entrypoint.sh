@@ -9,6 +9,7 @@ if ! ansible-playbook -i localhost, -c local /mechanus/ansible/playbook.yml \
 fi
 
 set -a
+# shellcheck source=/dev/null
 . /etc/mechanus/web.env
 set +a
 

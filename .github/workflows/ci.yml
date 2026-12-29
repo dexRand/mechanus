@@ -1,0 +1,96 @@
+# Checks of this repo. The same ones on your computer: bash tests/quick.sh
+#
+# It must fail only for a real defect, so:
+# - every version is fixed: machine, actions, and Python tools (as they were on UV_EXCLUDE_NEWER);
+# - the slow jobs run only if the files they test have changed;
+# - only downloads are tried again, never a test.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # by hand: runs everything
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true # a new commit in the PR stops the old run
+
+permissions:
+  contents: read
+
+env:
+  UV_EXCLUDE_NEWER: "2026-12-28T00:00:00Z"
+
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      docker: ${{ steps.changed.outputs.docker }}
+      machine: ${{ steps.changed.outputs.machine }}
+      tofu: ${{ steps.changed.outputs.tofu }}
+      macos: ${{ steps.changed.outputs.macos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Which slow jobs are needed
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash tests/changed.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+      - run: pipx install uv==0.14.0
+      - run: bash tests/quick.sh
+
+  docker:
+    needs: quick
+    if: needs.quick.outputs.docker == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/docker.sh
+
+  machine:
+    needs: quick
+    if: needs.quick.outputs.machine == 'yes'
+    runs-on: ubuntu-24.04 # a real Ubuntu with systemd, thrown away at the end
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pipx install uv==0.14.0
+      - run: bash tests/machine.sh
+
+  tofu:
+    needs: quick
+    if: needs.quick.outputs.tofu == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/tofu.sh
+
+  macos:
+    needs: quick
+    if: needs.quick.outputs.macos == 'yes'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: /bin/bash tests/install.sh # the old bash 3.2 that every Mac has
+
+  # The only one to require before a merge: a job that was not needed counts as passed.
+  ci:
+    needs: [quick, docker, machine, tofu, macos]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done

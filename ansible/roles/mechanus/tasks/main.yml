@@ -9,6 +9,10 @@
     name: [curl, git, gh, jq, ca-certificates]
     update_cache: true
     cache_valid_time: 3600
+  register: download
+  until: download is succeeded          # a download can fail: try again
+  retries: 2
+  delay: 10
   tags: base
 
 - name: Base | A name for the commits (yours, from git config --global, wins)
@@ -29,6 +33,10 @@
     cmd: set -o pipefail; curl -fsSL https://get.docker.com | sh
     creates: /usr/bin/docker
     executable: /bin/bash
+  register: download
+  until: download is succeeded
+  retries: 2
+  delay: 10
   tags: docker
 
 # In an LXC Docker cannot load its AppArmor profile, and no container starts.
@@ -71,6 +79,10 @@
     HOME: /root
   when: opencode_installed == ''
   changed_when: true
+  register: download
+  until: download is succeeded
+  retries: 2
+  delay: 10
   notify: Restart opencode-web
   tags: opencode
 
@@ -97,6 +109,10 @@
       environment:
         HOME: /root
       changed_when: true
+      register: download
+      until: download is succeeded
+      retries: 2
+      delay: 10
   always:
     - name: OpenCode | Start the service again, also if the upgrade failed
       ansible.builtin.systemd_service:

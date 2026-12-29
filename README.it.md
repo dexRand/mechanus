@@ -127,6 +127,7 @@ Quello che abbiamo misurato a dicembre 2026, su issue vere di un solo progetto, 
 | `agents/`, `claude/agents/` | gli agenti, per OpenCode e per Claude Code |
 | `ansible/` | configura una macchina; Docker usa gli stessi passi |
 | `tofu/` | crea la macchina su Proxmox |
+| `tests/` | quello che lancia la [CI](docs/ci.md); `bash tests/quick.sh` prima di un push |
 | `docker/`, `docker-compose.yml` | il container |
 | `bin/` | `loop.sh` (una lista di issue, poi la CI), `issue.sh`, `screenshot.sh`, `new-lxc.sh` |
 | `AGENTS.md`, `templates/` | indice dei tuoi progetti, modello per la CI |
