@@ -18,7 +18,8 @@ a defect that only a stronger reviewer found: see [Before you trust it](#before-
 | a machine at home that is always on | Proxmox, or any Ubuntu 24.04 | [Homelab](#homelab) |
 | only the method, in the tool you already use | Claude Code or OpenCode | [Just the method](#just-the-method) |
 
-A model key is optional: without one, the OpenCode agents use a free model.
+A model key is optional: without one, the OpenCode agents use a free model, enough for a few issues
+before its [usage limit](docs/models.md#free-models).
 
 ### Docker
 
@@ -156,7 +157,8 @@ What we measured in December 2026, on real issues of one project, with DeepSeek 
 - The arbiter approved almost everything. Reviewed again by a stronger model, **about one approved
   issue in four had a real defect**. For changes that touch data, keys, money or installation, have
   a strong model of another family, or a person, look at the PR before you merge.
-- Not tried: the whole team on the free models, and the Proxmox part on a real Proxmox.
+- Free models: 2 issues out of 5 finished, as good as with DeepSeek, then the usage limit.
+- Not tried: the Proxmox part on a real Proxmox.
 
 ## Layout
 

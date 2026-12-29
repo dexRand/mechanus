@@ -19,7 +19,8 @@ aveva ancora un difetto, trovato solo da un revisore più forte: leggi
 | una macchina a casa sempre accesa | Proxmox, o una Ubuntu 24.04 qualsiasi | [Homelab](#homelab) |
 | solo il metodo, nello strumento che già usi | Claude Code o OpenCode | [Solo il metodo](#solo-il-metodo) |
 
-La chiave di un modello è facoltativa: senza, gli agenti di OpenCode usano un modello gratuito.
+La chiave di un modello è facoltativa: senza, gli agenti di OpenCode usano un modello gratuito,
+che basta per qualche issue prima del suo [limite d'uso](docs/models.md#free-models).
 
 ### Docker
 
@@ -114,7 +115,8 @@ Quello che abbiamo misurato a dicembre 2026, su issue vere di un solo progetto, 
 - L'arbitro ha approvato quasi tutto. Ricontrollate da un modello più forte, **circa una su quattro
   aveva un difetto vero**. Se una modifica tocca dati, chiavi, soldi o installazioni, fai guardare
   la PR a un modello forte di un'altra famiglia, o a una persona, prima di unire.
-- Non provati: la squadra intera sui modelli gratuiti, e la parte Proxmox su un Proxmox vero.
+- Modelli gratuiti: 2 issue finite su 5, buone come con DeepSeek, poi il limite d'uso.
+- Non provata: la parte Proxmox su un Proxmox vero.
 
 ## Cosa c'è nel repo
 

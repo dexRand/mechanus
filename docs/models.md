@@ -29,9 +29,22 @@ Mon-Fri 01:00-04:00 and 06:00-10:00 UTC, so run long queues outside it.
 
 ## Free models
 
-They need no key: on 28 December 2026 two of them answered and ran commands. The whole team was
-never tried with them. **Before using them on private code, check what the provider does with your
-data**, and expect limits and changes without notice.
+They need no key and cost nothing: good to try MECHANUS, not to work with it every day.
+
+The whole team was tried on 29 December 2026 with the one the installer picks,
+`opencode/deepseek-v4.1-flash-free`. The two issues it finished were like DeepSeek's on the same
+issues, down to the same one defect found by a stronger model. It reads images too. Then OpenCode answered **Free usage limit reached**, during the fourth issue and
+after about 270 answers of the model. Almost all the free models share that limit, so changing model
+rarely helps, and OpenCode does not say when it starts again.
+
+When it stops you, the branch and its commits are still there. Wait, or add a DeepSeek key (an issue
+costs a few cents) and run `./install.sh opencode` again: the agents move to it by themselves, unless
+you had chosen the free model yourself (then `./install.sh model deepseek`).
+
+**Your code goes to the provider of the model.** For the one above
+[OpenCode says](https://opencode.ai/docs/zen/) that nothing is kept or used for training; for others
+it is kept, and used to improve the model. Read that page before using them on private code. They
+are free "for a limited time": they can change or disappear.
 
 ## Claude Code
 
