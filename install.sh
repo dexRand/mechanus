@@ -144,7 +144,7 @@ set_model() {
     put "$agent" "$agent" "${line:-$(model_line "$original")}"
   done
   if [ "$1" = free ]; then
-    echo "The agents use $free_model: no key, no cost, but MECHANUS was not tried with it."
+    echo "The agents use $free_model: no key and no cost, enough for a few issues, then OpenCode has a usage limit."
     echo "Before using it on private code, check what the provider does with your data."
   fi
 }
@@ -155,7 +155,7 @@ ask_model() {
   cat <<TEXT
 Which model should the agents use?
   1) DeepSeek      a few cents per issue; the one MECHANUS was tried with. It needs a key.
-  2) Free          no key and no cost; not tried with MECHANUS.
+  2) Free          no key and no cost; enough for a few issues, then it has a usage limit.
   3) Another one   any model that "opencode models" lists.
 TEXT
   read -r -p "1, 2 or 3? [1] " answer
